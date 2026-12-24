@@ -1,0 +1,84 @@
+---
+import './later.css';
+import { site } from '@/data/site';
+import AustraliaMap from '@/components/layout/AustraliaMap.astro';
+import ContactForm from '@/components/layout/ContactForm.astro';
+---
+
+<section class="section later" style="--tall:115rem;--short:147rem" data-scene="australia" id="contact" aria-labelledby="contact-title">
+  <div class="wrap grid">
+    <div class="intro">
+      <h2 id="contact-title" data-reveal>Tell us what cannot stop</h2>
+      <p class="lede">
+        A few lines are enough. An engineer reads every message and answers within one working day.
+      </p>
+      <address>
+        <a class="line" href={site.phone.href}>{site.phone.label}</a>
+        <a class="line" href={site.email.href}>{site.email.label}</a>
+        <p>
+          {`${site.address.street}, ${site.address.city} ${site.address.state} ${site.address.postcode}`}
+        </p>
+        <p>{site.hours}</p>
+      </address>
+    </div>
+    <div class="form"><ContactForm /></div>
+    <div class="map"><AustraliaMap /></div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: clamp(2.5rem, 1rem + 4vw, 5rem) clamp(2rem, 5vw, 6rem);
+  }
+  .grid > * {
+    min-width: 0;
+  }
+  /* Browsers lay out forms early for autofill. Keeping the parts apart stops
+     that from pulling in the map as well. */
+  .intro,
+  .map {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 30rem;
+  }
+  .intro {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
+  }
+  h2 {
+    font-size: var(--step-4);
+    font-stretch: 125%;
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+  }
+  address {
+    font-style: normal;
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1rem;
+  }
+  .line {
+    justify-self: start;
+    padding-block: 0.35rem;
+    font-size: var(--step-2);
+    font-weight: 560;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  address p {
+    color: var(--muted);
+  }
+  .line + p {
+    margin-top: 0.75rem;
+  }
+  @media (min-width: 60rem) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .map {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

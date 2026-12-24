@@ -1,0 +1,143 @@
+---
+import Specimen from './Specimen.astro';
+
+/** A feeder with side branches. Meters past the fault have lost supply. */
+const branches = 9;
+const faultAfter = 5;
+const meters = 5;
+const spacing = 100 / branches;
+const items = Array.from({ length: branches }, (_, b) => ({
+  x: (b + 0.5) * spacing,
+  up: b % 2 === 0,
+  dark: b >= faultAfter,
+}));
+const faultX = faultAfter * spacing;
+---
+
+<Specimen title="Finding a fault from the meters that went quiet">
+  <div class="feeder" style={`--fault:${faultX}%`} aria-hidden="true">
+    <i class="spine"></i>
+    <i class="spine lost"></i>
+    <i class="station"></i>
+    {
+      items.map((branch, b) => (
+        <div class:list={['branch', { up: branch.up, dark: branch.dark }]} style={`left:${branch.x}%;--b:${b}`}>
+          {Array.from({ length: meters }, (_, m) => (
+            <i style={`--m:${m}`} />
+          ))}
+        </div>
+      ))
+    }
+    <i class="fault"></i>
+    <span class="here">Fault</span>
+  </div>
+  <ul class="key">
+    <li><i class="bit live" aria-hidden="true"></i>meter with supply</li>
+    <li><i class="ring quiet" aria-hidden="true"></i>meter gone quiet</li>
+  </ul>
+  <p class="visually-hidden">
+    Meters on the first five branches still report. Meters on the last four have gone quiet, so the
+    fault lies between the fifth and sixth branch.
+  </p>
+</Specimen>
+
+<style>
+  .feeder {
+    position: relative;
+    height: clamp(15rem, 40cqi, 22rem);
+  }
+  .feeder > i {
+    position: absolute;
+  }
+  .spine {
+    left: 0;
+    top: calc(50% - 1px);
+    width: var(--fault);
+    height: 2px;
+    background: var(--data-2);
+  }
+  .lost {
+    left: var(--fault);
+    width: calc(100% - var(--fault));
+    background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 10px);
+  }
+  .station {
+    left: 0;
+    top: calc(50% - 16px);
+    width: 8px;
+    height: 32px;
+    border-radius: 1px;
+    background: var(--data-2);
+  }
+  .branch {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    width: 14px;
+    height: 44%;
+    margin-left: -7px;
+    padding-top: 1.1rem;
+    background: linear-gradient(var(--data-2), var(--data-2)) center / 1px 100% no-repeat;
+  }
+  .branch.up {
+    top: 6%;
+    flex-direction: column-reverse;
+    padding-block: 0 1.1rem;
+  }
+  .dark {
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+  }
+  .branch i {
+    width: 5px;
+    height: 17px;
+    border-radius: 1px;
+    background: var(--data-2);
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  .dark i {
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  .feeder > .fault {
+    left: var(--fault);
+    top: 50%;
+    width: 6px;
+    height: 46px;
+    margin: -23px 0 0 -3px;
+    rotate: 24deg;
+    border-radius: 1px;
+    background: var(--data-1);
+    box-shadow: 0 0 0 5px var(--surface);
+  }
+  .here {
+    position: absolute;
+    left: var(--fault);
+    top: calc(50% + 2rem);
+    padding: 0.1rem 0.4rem;
+    background: var(--surface);
+    font-size: 1.15em;
+    font-weight: 650;
+    translate: -50% 0;
+  }
+  .live {
+    color: var(--data-2);
+  }
+  .quiet {
+    color: var(--line-strong);
+  }
+  [data-state] .branch i {
+    animation: specimen-pop 360ms var(--ease-out) calc(var(--b) * 90ms + var(--m) * 50ms) both var(--play, running);
+  }
+  [data-state] .dark i {
+    animation-delay: calc(700ms + var(--b) * 90ms + var(--m) * 50ms);
+  }
+  [data-state] .fault {
+    animation: specimen-grow 520ms var(--ease-out) 1900ms both var(--play, running);
+  }
+</style>

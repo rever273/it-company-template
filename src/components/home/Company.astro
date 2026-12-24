@@ -1,0 +1,221 @@
+---
+import './later.css';
+import { companyStats, offices, site } from '@/data/site';
+import { url } from '@/lib/url';
+import RankBars from '@/components/charts/RankBars.astro';
+import Photo from '@/components/media/Photo.astro';
+import { range } from './bits';
+
+const PER_ROW = 28;
+---
+
+<section class="company later" style="--tall:142rem;--short:107rem" aria-labelledby="company-title">
+  <div class="view">
+    <Photo
+      name="sydney"
+      alt="Aerial view of central Sydney and the harbour"
+      fx="glitter"
+      ratio="21 / 9"
+      sizes="100vw"
+      class="wide"
+    />
+  </div>
+
+  <div class="wrap">
+    <h2 id="company-title">
+      <span class="count">{companyStats.people}</span>{' '}
+      <span class="rest">people in four cities, working together since {site.founded}</span>
+    </h2>
+
+    <div class="columns">
+      <table>
+        <caption>One mark for each person</caption>
+        <thead class="visually-hidden">
+          <tr>
+            <th scope="col">Office</th>
+            <th scope="col">Marks</th>
+            <th scope="col">People</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            offices.map((office) => {
+              const rows = Math.ceil(office.people / PER_ROW);
+              return (
+                <tr>
+                  <th scope="row">
+                    {office.city}
+                    <span>{office.role}</span>
+                  </th>
+                  <td class="marks">
+                    <svg
+                      viewBox={`0 0 ${PER_ROW * 10} ${rows * 20}`}
+                      style={`aspect-ratio:${PER_ROW * 10}/${rows * 20}`}
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={range(rows)
+                          .map((row) => `M1.5 ${row * 20 + 10}h${Math.min(PER_ROW, office.people - row * PER_ROW) * 10 - 7}`)
+                          .join('')}
+                      />
+                    </svg>
+                  </td>
+                  <td class="num">{office.people}</td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+
+      <div class="aside">
+        <Photo
+          name="team"
+          alt="People with laptops and notebooks around a shared table, seen from above"
+          fx="split"
+          ratio="4 / 3"
+          sizes="(min-width: 60rem) 36vw, 100vw"
+        />
+        <p>
+          Most of us have worked on a site, a wharf or a control room floor. It shows in the
+          questions we ask. <a href={url('/about/')}>Read about the company</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="sectors">
+      <h3>Where the work comes from</h3>
+      <RankBars label="Share of projects by sector" items={companyStats.sectors} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .company {
+    position: relative;
+    padding-bottom: var(--space-section);
+    background: var(--bg);
+  }
+  .view :global(.photo) {
+    max-height: 70svh;
+    width: 100%;
+  }
+  h2 {
+    display: grid;
+    letter-spacing: -0.02em;
+  }
+  .count {
+    font-size: clamp(9rem, 40vw, 38rem);
+    font-weight: 700;
+    font-stretch: 125%;
+    letter-spacing: -0.07em;
+    line-height: 0.74;
+    margin: -0.16em 0 0 -0.055em;
+    position: relative;
+  }
+  .rest {
+    margin-top: 0.8em;
+    max-width: 16ch;
+  }
+  .columns {
+    display: grid;
+    gap: 3.5rem;
+    margin-top: clamp(2.5rem, 1rem + 5vw, 5rem);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  caption {
+    text-align: left;
+    padding-bottom: 1rem;
+    color: var(--muted);
+    font-stretch: 85%;
+  }
+  tbody tr {
+    border-top: 1px solid var(--line-strong);
+  }
+  th,
+  td {
+    padding-block: 1.1rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  tbody th {
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 112%;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  tbody th span {
+    display: block;
+    font-size: var(--step--1);
+    font-stretch: 85%;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  td.num {
+    width: 3.5rem;
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 112%;
+    line-height: 1.2;
+    text-align: right;
+  }
+  .marks {
+    padding-inline: 1rem;
+  }
+  .marks svg {
+    width: 100%;
+    fill: none;
+    stroke: var(--data-2);
+    stroke-width: 13;
+    /* One dash per person: every row is a single dashed line. */
+    stroke-dasharray: 3 7;
+  }
+  .aside {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+  }
+  .sectors {
+    margin-top: clamp(3.5rem, 1rem + 6vw, 7rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+  .sectors h3 {
+    font-size: var(--step-2);
+    max-width: 12ch;
+    line-height: 1.08;
+  }
+  @media (min-width: 60rem) {
+    .columns {
+      grid-template-columns: 7fr 5fr;
+      gap: clamp(2rem, 6vw, 6rem);
+    }
+    .sectors {
+      grid-template-columns: 4fr 8fr;
+    }
+    .marks {
+      padding-inline: 2rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      :global(html:not([data-motion='off'])) .marks path {
+        animation: roll-call linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 38%;
+      }
+    }
+  }
+  @keyframes roll-call {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 -1% 0 0);
+    }
+  }
+</style>

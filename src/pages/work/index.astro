@@ -1,0 +1,292 @@
+---
+import Base from '@/layouts/Base.astro';
+import Photo from '@/components/media/Photo.astro';
+import NextStep from '@/components/pages/NextStep.astro';
+import SeriesBits from '@/components/pages/SeriesBits.astro';
+import { caseNotes } from '@/components/pages/notes';
+import { cases } from '@/data/site';
+import { url } from '@/lib/url';
+
+const filters = [
+  { id: 'all', label: 'All', count: cases.length },
+  { id: 'client', label: 'Client', count: cases.filter((c) => c.kind === 'Client').length },
+  { id: 'own', label: 'Own product', count: cases.filter((c) => c.kind === 'Own product').length },
+];
+/** Frame and image width for each place in the list. */
+const frames = [
+  { ratio: '4 / 3', sizes: '(min-width: 60rem) 62vw, 95vw' },
+  { ratio: '4 / 5', sizes: '(min-width: 60rem) 45vw, 95vw' },
+  { ratio: '21 / 9', sizes: '95vw' },
+  { ratio: '1 / 1', sizes: '(min-width: 60rem) 45vw, 95vw' },
+];
+---
+
+<Base
+  title="Work"
+  description="Four systems Nullarc has built and still runs: port scheduling, outage detection, site inspections and an integration engine."
+  scene="stack"
+>
+  <div class="work">
+    <header class="opening" data-scene="stack">
+      <div class="wrap">
+        <h1>Built, launched and still running</h1>
+        <div class="side">
+          <p class="lede">
+            Three systems for contractors and network operators, and one we made for ourselves
+            first.
+          </p>
+          <fieldset>
+            <legend>Show</legend>
+            {
+              filters.map((filter) => (
+                <label>
+                  <input type="radio" name="kind" value={filter.id} checked={filter.id === 'all'} />
+                  <span>
+                    {filter.label}
+                    <span class="num count">{filter.count}</span>
+                  </span>
+                </label>
+              ))
+            }
+          </fieldset>
+        </div>
+      </div>
+    </header>
+
+    <div class="cases" data-scene="stack" data-scene-calm>
+      {
+        cases.map((study, i) => {
+          const notes = caseNotes[study.slug]!;
+          const frame = frames[i % frames.length]!;
+          return (
+            <article class={`case place-${i % frames.length}`} data-kind={study.kind === 'Client' ? 'client' : 'own'}>
+              <div class="wrap">
+                <div class="photo" transition:name={`case-${study.slug}`}>
+                  <Photo name={study.photo} alt={notes.photoAlt} fx={notes.fx} ratio={frame.ratio} sizes={frame.sizes} priority={i === 0} />
+                </div>
+                <div class="text">
+                  <h2>
+                    <a href={url(`/work/${study.slug}/`)}>{study.name}</a>
+                  </h2>
+                  <p class="headline">{study.headline}</p>
+                  <p class="summary">{study.summary}</p>
+                  <SeriesBits series={study.series} />
+                  <p class="facts">
+                    {study.sector}. {study.location}, {study.year}.
+                  </p>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  <NextStep
+    heading="Have a system that has outgrown its spreadsheet?"
+    text="Most of this work began with one person explaining a bad week. An engineer will take the call."
+  />
+</Base>
+
+<style>
+  .opening {
+    padding-block: clamp(4rem, 2rem + 9vw, 10rem) clamp(3rem, 2rem + 4vw, 6rem);
+  }
+  .opening .wrap,
+  .side {
+    display: grid;
+    gap: var(--space-4);
+  }
+  h1 {
+    max-width: 12ch;
+    font-stretch: 122%;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    float: left;
+    margin-right: 0.25rem;
+    color: var(--muted);
+  }
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  label > span {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 3rem;
+    font-weight: 560;
+  }
+  label > span::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0.45rem;
+    height: 3px;
+    background: var(--accent-ink);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--base) var(--ease-out);
+  }
+  label:hover > span::after {
+    transform: scaleX(0.25);
+  }
+  input:checked + span::after {
+    transform: none;
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .count {
+    font-stretch: 80%;
+    color: var(--muted);
+  }
+  .work:has(input[value='client']:checked) [data-kind='own'],
+  .work:has(input[value='own']:checked) [data-kind='client'] {
+    display: none;
+  }
+
+  .case {
+    position: relative;
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 6rem);
+  }
+  /* Cases further down are laid out as they come near. */
+  .case:nth-child(n + 2) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 40rem;
+  }
+  .case .wrap {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .photo {
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+  .text {
+    display: grid;
+    align-content: end;
+    gap: var(--space-2);
+  }
+  h2 {
+    font-size: clamp(2.75rem, 1.6rem + 4.4vw, 5.75rem);
+    font-stretch: 125%;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+  h2 a {
+    text-decoration: none;
+  }
+  /* The whole case is one target. */
+  h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .case:hover h2 a {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.12em;
+  }
+  h2 a:focus-visible {
+    outline: none;
+  }
+  h2 a:focus-visible::after {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -6px;
+  }
+  .headline {
+    font-size: var(--step-2);
+    font-stretch: 106%;
+    font-weight: 560;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .summary {
+    max-width: 44ch;
+    margin-bottom: var(--space-2);
+    color: var(--muted);
+  }
+  .facts {
+    margin-top: var(--space-1);
+    font-stretch: 85%;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .place-3 {
+    margin-top: clamp(2.5rem, 1.5rem + 4vw, 6rem);
+    background: var(--surface-2);
+  }
+
+  @media (min-width: 60rem) {
+    .opening .wrap {
+      grid-template-columns: 7fr 5fr;
+      align-items: end;
+    }
+    .case .wrap {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--space-4) clamp(1rem, 2vw, 2rem);
+    }
+    .place-0 .photo {
+      grid-column: 1 / 8;
+      margin-left: calc(var(--gutter) * -1);
+    }
+    .place-0 .text {
+      grid-column: 8 / -1;
+    }
+    .place-1 .photo {
+      grid-area: 1 / 8 / auto / -1;
+    }
+    .place-1 .text {
+      grid-area: 1 / 1 / auto / 7;
+      align-content: center;
+    }
+    .place-2 .photo {
+      grid-column: 1 / -1;
+    }
+    .place-2 .text {
+      grid-column: 1 / -1;
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-2) var(--space-4);
+      align-items: start;
+    }
+    .place-2 h2 {
+      grid-row: 1 / span 2;
+    }
+    .place-2 .summary {
+      grid-column: 2;
+    }
+    .place-2 :is(.series, .facts) {
+      align-self: end;
+    }
+    .place-3 .photo {
+      grid-column: 1 / 6;
+    }
+    .place-3 .text {
+      grid-column: 6 / -1;
+      padding-left: var(--space-4);
+    }
+  }
+</style>

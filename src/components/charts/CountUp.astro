@@ -1,0 +1,66 @@
+---
+import './charts.css';
+
+interface Props {
+  value: number;
+  suffix?: string;
+  decimals?: number;
+}
+
+const { value, suffix = '', decimals = 0 } = Astro.props;
+const text = value.toLocaleString('en-AU', {
+  minimumFractionDigits: decimals,
+  maximumFractionDigits: decimals,
+});
+
+// The final digit is ordinary text. The digits it rolls past sit above it as
+// generated content, so the resting layout is the same with or without motion.
+let place = 0;
+const cells = [...text].map((char) => {
+  if (!/\d/.test(char)) return { char };
+  const turns = Number(char) + 10 * Math.min(place, 1);
+  const past = Array.from({ length: turns }, (_, i) => i % 10).join('\\a ');
+  return { char, style: `--past:'${past}';--n:${turns};--i:${place++}` };
+});
+---
+
+<span class="count" role="img" aria-label={`${text}${suffix}`} data-draw>{
+  cells.map(({ char, style }) =>
+    style ? <span class="cell"><span class="digit" style={style}>{char}</span></span> : char)
+}{suffix && <span class="suffix">{suffix}</span>}</span>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .count {
+    white-space: pre;
+  }
+  .cell {
+    display: inline-block;
+    overflow-x: visible;
+    overflow-y: clip;
+  }
+  .digit {
+    position: relative;
+    display: inline-block;
+  }
+  [data-play] .digit {
+    animation: roll calc(900ms + var(--i) * 260ms) cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  }
+  [data-play] .digit::before {
+    content: var(--past);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    translate: -50%;
+    white-space: pre;
+    text-align: center;
+  }
+  @keyframes roll {
+    from {
+      transform: translateY(calc(var(--n) * 1lh));
+    }
+  }
+</style>

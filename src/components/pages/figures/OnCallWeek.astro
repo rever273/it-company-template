@@ -1,0 +1,108 @@
+---
+import Specimen from './Specimen.astro';
+
+/** One row per day, one mark per hour. `calls` holds the hours someone was paged. */
+const days = [
+  { name: 'Mon', weekday: true, calls: [] },
+  { name: 'Tue', weekday: true, calls: [2] },
+  { name: 'Wed', weekday: true, calls: [] },
+  { name: 'Thu', weekday: true, calls: [] },
+  { name: 'Fri', weekday: true, calls: [19] },
+  { name: 'Sat', weekday: false, calls: [] },
+  { name: 'Sun', weekday: false, calls: [5] },
+];
+const kind = (weekday: boolean, hour: number) => (weekday && hour >= 8 && hour < 18 ? 'desk' : 'phone');
+---
+
+<Specimen title="A week on support, hour by hour">
+  <div class="week" aria-hidden="true">
+    {
+      days.map((day, d) => (
+        <div class="day" style={`--d:${d}`}>
+          <span>{day.name}</span>
+          {Array.from({ length: 24 }, (_, h) => (
+            <i
+              class:list={[kind(day.weekday, h), { call: (day.calls as number[]).includes(h) }]}
+              style={`--h:${h}`}
+            />
+          ))}
+        </div>
+      ))
+    }
+    <div class="axis num">
+      <span style="--at:0">12 am</span><span style="--at:8">8 am</span><span style="--at:18">6 pm</span>
+    </div>
+  </div>
+  <ul class="key">
+    <li><i class="bit desk" aria-hidden="true"></i>at a desk</li>
+    <li><i class="bit phone" aria-hidden="true"></i>on call</li>
+    <li><i class="ring call" aria-hidden="true"></i>paged</li>
+  </ul>
+  <p class="log">Three pages this week. Slowest answer: 4 minutes, Tuesday at 2 am.</p>
+  <p class="visually-hidden">
+    Engineers are at a desk on weekdays from 8 am to 6 pm and on call at all other hours. The pages
+    came on Tuesday at 2 am, Friday at 7 pm and Sunday at 5 am.
+  </p>
+</Specimen>
+
+<style>
+  .week {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .day,
+  .axis {
+    display: grid;
+    grid-template-columns: 2.75rem repeat(24, 1fr);
+    align-items: center;
+    height: 1.35rem;
+  }
+  .day > span {
+    color: var(--muted);
+  }
+  .day i {
+    width: 3px;
+    height: 100%;
+    border-radius: 1px;
+  }
+  .day .desk {
+    background: var(--data-2);
+  }
+  .day .phone {
+    height: 45%;
+    background: var(--line-strong);
+  }
+  .day .call {
+    width: 12px;
+    height: 12px;
+    margin-left: -4px;
+    border: 3px solid var(--data-1);
+    border-radius: 50%;
+    background: none;
+  }
+  .axis span {
+    grid-row: 1;
+    grid-column: calc(var(--at) + 2) / span 6;
+    color: var(--muted);
+  }
+  .key .desk {
+    color: var(--data-2);
+  }
+  .key .phone {
+    height: 0.5em;
+    color: var(--line-strong);
+  }
+  .key .call {
+    color: var(--data-1);
+  }
+  .log {
+    margin-top: var(--space-2);
+    font-weight: 600;
+  }
+  [data-state] .day i {
+    animation: specimen-grow 340ms var(--ease-out) calc(var(--h) * 28ms + var(--d) * 70ms) both var(--play, running);
+  }
+  [data-state] .day .call {
+    animation: specimen-pop 500ms var(--ease-out) calc(1300ms + var(--d) * 120ms) both var(--play, running);
+  }
+</style>

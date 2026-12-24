@@ -1,0 +1,13 @@
+/*
+ * Everything past the first screen is laid out when the visitor gets near it.
+ * --short and --tall are the usual heights on phones and on wide screens.
+ */
+.later {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--short);
+}
+@media (min-width: 60rem) {
+  .later {
+    contain-intrinsic-block-size: auto var(--tall);
+  }
+}

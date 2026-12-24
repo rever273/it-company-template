@@ -1,0 +1,107 @@
+---
+import Base from '@/layouts/Base.astro';
+import AustraliaMap from '@/components/layout/AustraliaMap.astro';
+import ContactForm from '@/components/layout/ContactForm.astro';
+import { site } from '@/data/site';
+
+const { address } = site;
+---
+
+<Base
+  title="Contact"
+  description="Phone, email and office addresses for Nullarc, a fictional Australian software company, with a demonstration enquiry form."
+  scene="australia"
+>
+  <section class="top wrap" data-scene="australia" data-scene-calm>
+    <div class="intro">
+      <h1>Start with the part that cannot stop</h1>
+      <p class="lede">Describe the system you rely on and what worries you about it. An engineer reads every message.</p>
+      <dl>
+        <div>
+          <dt>Phone</dt>
+          <dd><a class="num" href={site.phone.href}>{site.phone.label}</a></dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd><a href={site.email.href}>{site.email.label}</a></dd>
+        </div>
+        <div>
+          <dt>Head office</dt>
+          <dd>{address.street}, {address.city} {address.state} {address.postcode}</dd>
+        </div>
+        <div>
+          <dt>Hours</dt>
+          <dd>{site.hours}</dd>
+        </div>
+      </dl>
+    </div>
+    <ContactForm />
+  </section>
+
+  <section class="places wrap" aria-labelledby="places-title" data-scene="streams" data-scene-calm>
+    <h2 id="places-title">Four offices, one network</h2>
+    <AustraliaMap />
+  </section>
+</Base>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: clamp(2.5rem, 1rem + 5vw, 6rem) var(--space-section);
+  }
+  .intro {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+  h1 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+    font-stretch: 120%;
+  }
+  dl {
+    margin-top: var(--space-2);
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: clamp(4.75rem, 24vw, 7rem) minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    font-size: var(--step--1);
+    font-stretch: 85%;
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+  dd a {
+    display: inline-block;
+    margin-block: -0.6rem;
+    padding-block: 0.6rem;
+    font-size: var(--step-1);
+    font-weight: 560;
+    text-decoration: none;
+  }
+  dd a:hover {
+    text-decoration: underline;
+  }
+  /* Laid out when the visitor gets near, which keeps the form quick to appear. */
+  .places {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 58rem;
+    padding-bottom: var(--space-section);
+  }
+  .places h2 {
+    margin-bottom: var(--space-4);
+  }
+  @media (min-width: 64rem) {
+    .top {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(3rem, 6vw, 7rem);
+    }
+  }
+</style>

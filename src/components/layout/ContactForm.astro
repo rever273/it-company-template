@@ -1,0 +1,410 @@
+---
+import { services, site } from '@/data/site';
+
+const budgets = ['Under $50,000', '$50,000 to $150,000', '$150,000 to $500,000', 'Over $500,000'];
+---
+
+<div class="contact-form" data-contact>
+  <form
+    method="dialog"
+    toolname="write_project_enquiry"
+    tooldescription={`Fill in the project enquiry form for ${site.name}, a fictional software company. This is a demonstration: the enquiry is checked in the browser and is never sent or stored.`}
+  >
+    <div class="field">
+      <label for="cf-name">Name</label>
+      <input
+        id="cf-name"
+        name="name"
+        type="text"
+        autocomplete="name"
+        required
+        maxlength="80"
+        toolparamdescription="Full name of the person making the enquiry"
+      />
+      <p class="error" id="cf-name-error">Enter your name.</p>
+    </div>
+
+    <div class="field">
+      <label for="cf-email">Email</label>
+      <input
+        id="cf-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        spellcheck="false"
+        required
+        toolparamdescription="Email address for the reply"
+      />
+      <p class="error" id="cf-email-error">Enter a full email address.</p>
+    </div>
+
+    <div class="field">
+      <label for="cf-company">Company <span class="optional">(optional)</span></label>
+      <input
+        id="cf-company"
+        name="company"
+        type="text"
+        autocomplete="organization"
+        placeholder=" "
+        maxlength="120"
+        toolparamdescription="Company or organisation the person works for, if any"
+      />
+    </div>
+
+    <div class="field">
+      <label for="cf-service">Service</label>
+      <select
+        id="cf-service"
+        name="service"
+        required
+        toolparamdescription="Service the enquiry is about. Use not-sure when no service fits"
+      >
+        <option value="">Choose one</option>
+        {services.map((service) => <option value={service.slug}>{service.title}</option>)}
+        <option value="not-sure">Not sure yet</option>
+      </select>
+      <p class="error" id="cf-service-error">Choose a service or “Not sure yet”.</p>
+    </div>
+
+    <div class="field wide">
+      <label for="cf-budget">Budget in Australian dollars <span class="optional">(optional)</span></label>
+      <select id="cf-budget" name="budget" toolparamdescription="Approximate budget range in Australian dollars, if known">
+        <option value="">No figure yet</option>
+        {budgets.map((budget) => <option value={budget}>{budget}</option>)}
+      </select>
+    </div>
+
+    <div class="field wide">
+      <label for="cf-message">What do you need built?</label>
+      <textarea
+        id="cf-message"
+        name="message"
+        rows="5"
+        required
+        minlength="20"
+        maxlength="2000"
+        toolparamdescription="Description of the project or problem, at least 20 characters"></textarea>
+      <p class="error" id="cf-message-error">Write at least 20 characters.</p>
+    </div>
+
+    <div class="submit wide">
+      <button class="btn" type="submit">Send message</button>
+      <p>This form is a demonstration. Nothing you type is sent or stored.</p>
+    </div>
+  </form>
+
+  <div class="done" data-done hidden>
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path class="arc" d="M26.46 12.6A11 11 0 1 1 19.4 5.54" pathLength="1"></path>
+      <path class="bit" d="M8.6 23.4 28.4 3.6" pathLength="1"></path>
+    </svg>
+    <h3 tabindex="-1" data-done-title>Your message checks out</h3>
+    <p>On a live site it would now be with our Sydney office. This is a demonstration, so it went nowhere.</p>
+    <dl data-done-list></dl>
+    <button class="btn btn--ghost" type="button" data-again>Write another message</button>
+  </div>
+</div>
+
+<script>
+  type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-contact]').forEach((box) => {
+      const form = box.querySelector('form')!;
+      const done = box.querySelector<HTMLElement>('[data-done]')!;
+      const title = done.querySelector<HTMLElement>('[data-done-title]')!;
+      const list = done.querySelector<HTMLElement>('[data-done-list]')!;
+      const fields = [...form.querySelectorAll<Field>('input, select, textarea')];
+
+      // Our own messages replace the browser bubbles.
+      form.noValidate = true;
+      // `minlength` ignores values set by scripts and agents, so the length is checked here too.
+      const measure = (field: Field) => {
+        if (field instanceof HTMLTextAreaElement) {
+          field.setCustomValidity(field.value.trim().length < field.minLength ? 'Too short' : '');
+        }
+      };
+      const mark = (field: Field) => {
+        measure(field);
+        const wrong = !field.validity.valid;
+        field.setAttribute('aria-invalid', String(wrong));
+        if (wrong) field.setAttribute('aria-describedby', `${field.id}-error`);
+        else field.removeAttribute('aria-describedby');
+      };
+      form.addEventListener('focusout', (event) => {
+        const field = event.target as Field;
+        if (fields.includes(field) && field.value) mark(field);
+      });
+      form.addEventListener('input', (event) => {
+        const field = event.target as Field;
+        measure(field);
+        if (field.hasAttribute('aria-invalid')) mark(field);
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        fields.forEach(mark);
+        const wrong = fields.filter((field) => !field.validity.valid);
+        if (wrong.length) {
+          wrong[0]!.focus();
+          if (event.agentInvoked) {
+            const names = wrong.map((field) => field.name).join(', ');
+            event.respondWith?.(Promise.resolve(`Not accepted. Correct these fields: ${names}.`));
+          }
+          return;
+        }
+
+        const service = form.querySelector<HTMLSelectElement>('[name="service"]')!;
+        const data = new FormData(form);
+        const facts = [
+          ['Name', data.get('name')],
+          ['Reply to', data.get('email')],
+          ['Company', data.get('company')],
+          ['Service', service.selectedOptions[0]?.text],
+          ['Budget', data.get('budget')],
+        ].filter(([, value]) => value);
+        list.replaceChildren(
+          ...facts.map(([term, value]) => {
+            const row = document.createElement('div');
+            const dt = document.createElement('dt');
+            const dd = document.createElement('dd');
+            dt.textContent = String(term);
+            dd.textContent = String(value);
+            row.append(dt, dd);
+            return row;
+          }),
+        );
+        form.inert = true;
+        done.hidden = false;
+        title.focus({ preventScroll: true });
+        done.scrollIntoView({ block: 'nearest' });
+        if (event.agentInvoked) {
+          event.respondWith?.(
+            Promise.resolve('The enquiry is valid. This is a demonstration form, so nothing was sent or stored.'),
+          );
+        }
+      });
+
+      done.querySelector('[data-again]')!.addEventListener('click', () => {
+        form.reset();
+        fields.forEach((field) => {
+          field.removeAttribute('aria-invalid');
+          field.removeAttribute('aria-describedby');
+        });
+        form.inert = false;
+        done.hidden = true;
+        fields[0]!.focus();
+      });
+    });
+  });
+</script>
+
+<style>
+  .contact-form {
+    container-type: inline-size;
+    display: grid;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  form,
+  .done {
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: clamp(1.25rem, 5cqi, 2.5rem);
+  }
+  form {
+    display: grid;
+    align-content: start;
+    gap: 0 1.5rem;
+  }
+  form[inert] {
+    visibility: hidden;
+  }
+
+  /* The space under a field is reserved, so a message never moves the form. */
+  .field {
+    position: relative;
+    padding-bottom: 1.9rem;
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  label {
+    position: relative;
+    padding-right: 1.5rem;
+    font-size: var(--step--1);
+    font-weight: 580;
+  }
+  .optional {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  /* Each field holds a 0 until it is right, then a 1. */
+  label::before,
+  label::after {
+    content: '';
+    position: absolute;
+    right: 0.25rem;
+    top: 50%;
+    height: 0.8rem;
+    translate: 0 -50%;
+    transition: transform var(--base) var(--ease-out);
+  }
+  label::before {
+    width: 0.8rem;
+    border: 2px solid var(--line-strong);
+    border-radius: 50%;
+  }
+  label::after {
+    right: calc(0.65rem - 1.5px);
+    width: 3px;
+    background: var(--accent-ink);
+    transform: scaleY(0);
+  }
+  .field:has(:user-valid):not(:has([value='']:checked, :placeholder-shown)) label::before {
+    transform: scale(0);
+  }
+  .field:has(:user-valid):not(:has([value='']:checked, :placeholder-shown)) label::after {
+    transform: none;
+  }
+  .field:has(:user-invalid, [aria-invalid='true']) label::before {
+    border-color: var(--data-3);
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 8rem;
+  }
+  select {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-size: 0.4rem 0.4rem;
+    background-position:
+      right 1.33rem center,
+      right 0.95rem center;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+  }
+  :is(input, select, textarea):hover {
+    border-color: var(--text);
+  }
+  :is(input, select, textarea):is(:user-invalid, [aria-invalid='true']) {
+    border-color: var(--data-3);
+    box-shadow: inset 0 0 0 1px var(--data-3);
+  }
+
+  .error {
+    position: absolute;
+    bottom: 0.35rem;
+    visibility: hidden;
+    font-size: var(--step--1);
+    font-stretch: 92%;
+    line-height: 1.5rem;
+    white-space: nowrap;
+    color: var(--data-3);
+  }
+  .field:has(:user-invalid, [aria-invalid='true']) .error {
+    visibility: visible;
+  }
+
+  .submit {
+    display: grid;
+    gap: 0.9rem 1.25rem;
+    align-items: center;
+    margin-top: 0.25rem;
+  }
+  .submit p {
+    font-size: var(--step--1);
+    color: var(--muted);
+    max-width: 38ch;
+  }
+
+  @container (min-width: 34rem) {
+    form {
+      grid-template-columns: 1fr 1fr;
+    }
+    .wide {
+      grid-column: 1 / -1;
+    }
+    .submit {
+      grid-template-columns: auto 1fr;
+    }
+  }
+
+  .done {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 1rem;
+  }
+  .done[hidden] {
+    display: none;
+  }
+  .done svg {
+    width: clamp(6rem, 26cqi, 11rem);
+    margin-bottom: auto;
+    stroke-width: 4;
+  }
+  .done .arc {
+    stroke: var(--text);
+  }
+  .done .bit {
+    stroke: var(--accent-ink);
+  }
+  .done h3 {
+    font-size: var(--step-2);
+    font-stretch: 118%;
+    outline: none;
+  }
+  .done > p {
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  dl {
+    width: 100%;
+    margin-block: 0.5rem;
+  }
+  dl :global(div) {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--line);
+  }
+  dl :global(dt) {
+    color: var(--muted);
+    font-stretch: 85%;
+  }
+  dl :global(dd) {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .done path {
+      stroke-dasharray: 1;
+      animation: form-draw 900ms var(--ease-out) backwards;
+    }
+    .done .bit {
+      animation-delay: 550ms;
+      animation-duration: 420ms;
+    }
+  }
+  @keyframes form-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+</style>

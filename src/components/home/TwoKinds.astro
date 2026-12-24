@@ -1,0 +1,141 @@
+---
+import './later.css';
+import { cases, companyStats } from '@/data/site';
+import { url } from '@/lib/url';
+import SplitBar from '@/components/charts/SplitBar.astro';
+import SystemDiagram from '@/components/charts/SystemDiagram.astro';
+
+const clients = cases.filter((item) => item.kind === 'Client');
+const own = cases.filter((item) => item.kind === 'Own product');
+const [platforms, products] = companyStats.split;
+---
+
+<section class="section kinds-band later" style="--tall:115rem;--short:107rem" aria-labelledby="kinds-title">
+  <div class="wrap">
+    <h2 id="kinds-title" data-reveal>
+      We build for contractors, and we run software of our own
+    </h2>
+
+    <SplitBar label="Share of engineering time" items={companyStats.split} />
+
+    {/* The columns keep the proportions of the bar above. */}
+    <div class="kinds">
+      <div class="kind">
+        <h3>Platforms for major contractors</h3>
+        <p>
+          We join the project early, sit with the crews and own the software from first sketch to
+          night-time support. The client keeps the source code.
+        </p>
+        <ul role="list">
+          {
+            clients.map((item) => (
+              <li>
+                <a href={url(`/work/${item.slug}/`)}>{item.name}</a>
+                <span>{item.sector}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="kind">
+        <h3>Products of our own</h3>
+        <p>When three clients need the same thing, we build it once and keep improving it.</p>
+        <ul role="list">
+          {
+            own.map((item) => (
+              <li>
+                <a href={url(`/work/${item.slug}/`)}>{item.name}</a>
+                <span>{item.sector}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="kind kind--narrow">
+        <h3>Research</h3>
+        <p>Friday work on problems nobody has asked us to solve yet.</p>
+      </div>
+    </div>
+
+    <div class="system">
+      <SystemDiagram />
+    </div>
+  </div>
+</section>
+
+<style define:vars={{ platforms: platforms.value, products: products.value }}>
+  .kinds-band {
+    background: var(--surface);
+    border-block: 1px solid var(--line);
+  }
+  .wrap {
+    container-type: inline-size;
+  }
+  h2 {
+    max-width: 17ch;
+    margin-bottom: clamp(2.5rem, 1rem + 5vw, 5.5rem);
+  }
+  .kinds {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 2rem;
+  }
+  .kind {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  h3 {
+    font-size: var(--step-2);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .kind p {
+    color: var(--muted);
+    max-width: 44ch;
+  }
+  ul {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 1rem;
+    min-height: 3rem;
+    border-bottom: 1px solid var(--line);
+  }
+  li a {
+    padding-block: 0.6rem;
+    font-weight: 620;
+    font-stretch: 112%;
+  }
+  li span {
+    font-stretch: 85%;
+    color: var(--muted);
+  }
+  .system {
+    margin-top: clamp(3rem, 1rem + 6vw, 7rem);
+  }
+  @media (min-width: 60rem) {
+    .kinds {
+      /* The bar draws one mark per cent and rounds its pitch the same way. */
+      --pitch: round(down, 1cqw, 0.5px);
+      grid-template-columns: calc(var(--platforms) * var(--pitch)) calc(var(--products) * var(--pitch)) 1fr;
+      gap: 0;
+    }
+    .kind:not(:last-child) {
+      padding-right: clamp(1.5rem, 4vw, 4rem);
+    }
+    .kind--narrow h3 {
+      font-size: var(--step-1);
+      line-height: calc(var(--step-2) * 1.08);
+    }
+    .kind--narrow p {
+      font-stretch: 85%;
+      line-height: 1.4;
+    }
+  }
+</style>

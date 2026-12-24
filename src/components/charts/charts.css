@@ -1,0 +1,160 @@
+/* Shared by every figure. Low specificity, so component styles win. */
+:where(.fig) {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  font-size: var(--step--1);
+  line-height: 1.35;
+}
+:where(.fig > figcaption) {
+  max-width: 48ch;
+  margin-bottom: 1.5rem;
+  font-size: var(--step-0);
+  font-weight: 600;
+  text-wrap: balance;
+}
+:where(.fig .sub) {
+  display: block;
+  font-size: var(--step--1);
+  font-weight: 400;
+  font-stretch: 88%;
+  color: var(--muted);
+}
+:where(.fig .tag) {
+  font-size: 0.8125rem;
+  font-stretch: 82%;
+  line-height: 1.2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Entrances wait for the viewport. Without the script nothing has data-play,
+   so every chart is simply drawn. */
+[data-play='wait'],
+[data-play='wait'] * {
+  animation-play-state: paused !important;
+}
+
+/* Ambient loops run only while the figure is on screen. */
+[data-loop]:not([data-live]) :is(.flow, .gate) {
+  animation-play-state: paused !important;
+}
+
+html[data-motion='off'] :is([data-play], [data-loop]) :is(*, *::before, *::after) {
+  animation: none !important;
+}
+@media print, (prefers-reduced-motion: reduce) {
+  :is([data-play], [data-loop]) :is(*, *::before, *::after) {
+    animation: none !important;
+  }
+}
+
+/* Pointer, touch and keyboard readout. */
+[data-scrub] input {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+[data-scrub]:has(input:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+[data-scrub] .readout {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--x) * 1%);
+  bottom: calc(100% - 1.25rem);
+  translate: calc(var(--x) * -1%) 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-stretch: 85%;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-scrub] .readout strong {
+  font-size: 1.125rem;
+  font-weight: 640;
+}
+[data-scrub] :is(.readout, .hair) {
+  visibility: hidden;
+}
+[data-scrub][data-active] :is(.readout, .hair) {
+  visibility: visible;
+}
+
+@keyframes chart-grow {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@property --sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+/* A run of countable upright marks: --v marks, --pitch apart. */
+.fig .ticks {
+  --w: clamp(2px, round(down, var(--pitch) * 0.5, 1px), 8px);
+  display: block;
+  /* One pixel short, so rounding never shows a sliver of the next mark. */
+  width: calc(var(--v) * var(--pitch) - 1px);
+  margin-right: 1px;
+  background: linear-gradient(90deg, var(--ink) var(--w), transparent 0) 0 0 / var(--pitch) 100%;
+}
+[data-play] .ticks {
+  animation: chart-grow var(--time, 0.9s) calc(var(--i, 0) * var(--gap, 120ms)) var(--ease-in-out) both;
+}
+
+/* Diagrams: ones and zeros drawn as dashes of one stroke. See flow.ts. */
+.fig .rail {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.fig .flow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-dashoffset: calc(var(--o, 0) + var(--shift, 0));
+}
+.fig .ones {
+  stroke-width: 15;
+  stroke-dasharray: 3.5 34 3.5 24 3.5 69 3.5 39;
+}
+.fig .zeros,
+.fig .holes {
+  --shift: -103;
+  stroke-linecap: round;
+  stroke-dasharray: 0 180;
+}
+.fig .zeros {
+  stroke-width: 12;
+}
+.fig .holes {
+  stroke: var(--chart-bg, var(--surface));
+  stroke-width: 6.5;
+}
+[data-loop] .flow {
+  animation: flow 4.5s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: calc(var(--o, 0) + var(--shift, 0) - 180);
+  }
+}

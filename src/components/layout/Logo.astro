@@ -1,0 +1,49 @@
+---
+interface Props {
+  /** Show the mark without the wordmark. */
+  markOnly?: boolean;
+}
+const { markOnly = false } = Astro.props;
+---
+
+<span class="logo">
+  <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+    <path class="arc" d="M26.46 12.6A11 11 0 1 1 19.4 5.54" pathLength="1"></path>
+    <path class="bit" d="M8.6 23.4 28.4 3.6"></path>
+  </svg>
+  {!markOnly && <span class="word">Nullarc</span>}
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  svg {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+  }
+  path {
+    stroke-width: 4;
+  }
+  .arc {
+    stroke: currentColor;
+  }
+  .bit {
+    stroke: var(--accent-ink);
+    transform-origin: 16px 16px;
+    transition: transform var(--slow) var(--ease-out);
+  }
+  :global(a:hover) > .logo .bit {
+    transform: rotate(-180deg);
+  }
+  .word {
+    font-size: 1.375rem;
+    line-height: 1;
+    font-weight: 680;
+    font-stretch: 125%;
+    letter-spacing: -0.035em;
+  }
+</style>

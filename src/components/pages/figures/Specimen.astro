@@ -1,0 +1,84 @@
+---
+import '../cue.css';
+import type { HTMLAttributes } from 'astro/types';
+
+/** Shared frame for the worked examples: a panel, a caption and the bit marks. */
+interface Props extends HTMLAttributes<'figure'> {
+  title: string;
+  play?: 'once' | 'loop';
+}
+const { title, play = 'once', class: className, ...rest } = Astro.props;
+---
+
+<figure class:list={['specimen panel', className]} data-cue={play} {...rest}>
+  <figcaption>{title}</figcaption>
+  <slot />
+</figure>
+
+<script>
+  import '../cue';
+</script>
+
+<style is:global>
+  .specimen {
+    container-type: inline-size;
+    padding: clamp(1.25rem, 0.8rem + 1.2vw, 2rem);
+    font-stretch: 85%;
+    font-size: var(--step--1);
+    line-height: 1.35;
+  }
+  .specimen > figcaption {
+    margin-bottom: var(--space-3);
+    font-stretch: 100%;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  /* The two marks everything is drawn with. */
+  .bit,
+  .ring {
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+  }
+  .bit {
+    width: 3px;
+    height: 0.95em;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .ring {
+    width: 0.72em;
+    height: 0.72em;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  .specimen .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+  }
+  .specimen .key li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  @keyframes specimen-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes specimen-stretch {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes specimen-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+</style>

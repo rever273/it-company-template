@@ -1,0 +1,96 @@
+---
+import Specimen from './Specimen.astro';
+
+const changes = [
+  { sign: '+', verb: 'Add', what: 'Database replica', note: 'Melbourne region' },
+  { sign: '+', verb: 'Add', what: 'Nightly restore test', note: '2 am, reports to support' },
+  { sign: '~', verb: 'Change', what: 'Web servers', note: '4 to 6 from 6 am to 7 pm' },
+  { sign: '−', verb: 'Remove', what: 'Public storage bucket', note: 'replaced by signed links' },
+];
+---
+
+<Specimen title="A change plan, as the reviewers see it">
+  <ul class="plan" role="list">
+    {
+      changes.map((change, i) => (
+        <li class={change.verb.toLowerCase()} style={`--i:${i}`}>
+          <span class="sign" aria-hidden="true">
+            {change.sign}
+          </span>
+          <span class="visually-hidden">{change.verb}: </span>
+          <strong>{change.what}</strong>
+          <span>{change.note}</span>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="same"><i class="marks" aria-hidden="true"></i>118 resources stay as they are</p>
+  <p class="ok">Approved by two engineers. Applied by the pipeline in 3 min 40 s.</p>
+</Specimen>
+
+<style>
+  .plan {
+    border-top: 1px solid var(--line);
+  }
+  .plan li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    align-items: baseline;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .plan strong {
+    font-size: 1.15em;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .plan li > span:last-child {
+    grid-column: 2;
+  }
+  .sign {
+    grid-row: 1;
+    font-size: 1.5em;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent-ink);
+  }
+  .change .sign {
+    color: var(--data-2);
+  }
+  .remove .sign {
+    color: var(--data-3);
+  }
+  .same {
+    margin-block: var(--space-2) var(--space-3);
+    color: var(--muted);
+  }
+  .marks {
+    display: block;
+    height: 0.9rem;
+    margin-bottom: 0.4rem;
+    background: repeating-linear-gradient(90deg, var(--data-rest) 0 2px, transparent 2px calc(100% / 59));
+  }
+  .ok {
+    font-weight: 600;
+  }
+  @keyframes change-plan-in {
+    from {
+      transform: translateX(-1.5rem);
+    }
+  }
+  @keyframes change-plan-unroll {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  [data-state] .sign {
+    animation: specimen-pop 420ms var(--ease-out) calc(var(--i) * 180ms) both var(--play, running);
+  }
+  [data-state] .plan strong {
+    animation: change-plan-in 620ms var(--ease-out) calc(var(--i) * 180ms) both var(--play, running);
+  }
+  [data-state] .marks {
+    animation: change-plan-unroll 1100ms var(--ease-in-out) 500ms both var(--play, running);
+  }
+</style>

@@ -1,0 +1,382 @@
+---
+import './later.css';
+import { cases, type CaseStudy } from '@/data/site';
+import { url } from '@/lib/url';
+import CountUp from '@/components/charts/CountUp.astro';
+import LineBeforeAfter from '@/components/charts/LineBeforeAfter.astro';
+import Photo from '@/components/media/Photo.astro';
+
+const looks = {
+  portside: { fx: 'glitter', ratio: '4 / 3', sizes: '(min-width: 60rem) 60vw, 100vw' },
+  gridline: { fx: 'scan', ratio: '2 / 1', sizes: '100vw' },
+  fieldnote: { fx: 'split', ratio: '4 / 5', sizes: '(min-width: 60rem) 34vw, 100vw' },
+  relay: { fx: 'none', ratio: '1 / 1', sizes: '(min-width: 60rem) 42vw, 100vw' },
+} as const;
+const alts: Record<string, string> = {
+  portside: 'Container cranes at a port, seen across the water',
+  gridline: 'Transmission tower seen from below',
+  fieldnote: 'Unfinished bridge deck with cranes above it',
+  relay: 'Rows of empty warehouse racking',
+};
+const look = (item: CaseStudy) => looks[item.slug as keyof typeof looks] ?? looks.relay;
+---
+
+<section class="work later" style="--tall:202rem;--short:231rem" data-scene="stack" aria-labelledby="work-title">
+  <div class="wrap head">
+    <h2 id="work-title" data-reveal>Four systems in use today</h2>
+    <a class="all" href={url('/work/')}>All case studies</a>
+  </div>
+
+  <div class="stack" style={`--count:${cases.length}`}>
+    {
+      cases.map((item, index) => {
+        const { fx, ratio, sizes } = look(item);
+        const [main] = item.metrics;
+        return (
+          <article class={`slab slab--${item.slug}`} style={`--i:${index}`}>
+            <header>
+              <div class="wrap strip">
+                <h3>{item.name}</h3>
+                <span>{item.sector}</span>
+                <span>{item.location}</span>
+                <span class="num">{item.year}</span>
+              </div>
+            </header>
+            <div class="body">
+              <div class="media">
+                <Photo name={item.photo} alt={alts[item.slug] ?? ''} fx={fx} ratio={ratio} sizes={sizes} />
+              </div>
+              <div class="copy">
+                <p class="headline">{item.headline}</p>
+                <p class="summary">{item.summary}</p>
+                <a class="more" href={url(`/work/${item.slug}/`)}>Read the {item.name} case</a>
+              </div>
+              {main && (
+                <p class="figure">
+                  <strong>
+                    <CountUp value={main.value} suffix={main.suffix} />
+                  </strong>{' '}
+                  <span>{main.label}</span>
+                </p>
+              )}
+              {item.slug === 'fieldnote' && (
+                <div class="chart">
+                  <LineBeforeAfter {...item.series} />
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })
+    }
+  </div>
+</section>
+
+<style>
+  .work {
+    padding-top: var(--space-section);
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: clamp(2rem, 1rem + 3vw, 4rem);
+  }
+  .all {
+    padding-block: 0.6rem;
+    font-weight: 560;
+  }
+
+  .slab {
+    --ink-2: var(--muted);
+    position: relative;
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+  }
+  .strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1.5rem;
+    min-height: var(--strip, 4rem);
+    font-stretch: 85%;
+    color: var(--ink-2);
+  }
+  .strip span:nth-of-type(2) {
+    display: none;
+  }
+  .strip span:nth-of-type(3) {
+    display: none;
+  }
+  h3 {
+    color: var(--text);
+    font-size: var(--step-1);
+    font-stretch: 125%;
+    font-weight: 660;
+  }
+  .headline {
+    font-size: var(--step-2);
+    font-weight: 620;
+    font-stretch: 112%;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    max-width: 18ch;
+  }
+  .summary {
+    color: var(--ink-2);
+    max-width: 36ch;
+  }
+  .copy {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    justify-items: start;
+  }
+  .more {
+    padding-block: 0.6rem;
+    font-weight: 560;
+  }
+  .figure strong {
+    display: block;
+    font-size: clamp(5rem, 24vw, 13rem);
+    font-weight: 660;
+    font-stretch: 112%;
+    letter-spacing: -0.06em;
+    line-height: 0.86;
+    white-space: nowrap;
+  }
+  .figure span {
+    font-stretch: 100%;
+  }
+  .figure > span {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  /* The company's own product gets the signal colour. */
+  .slab--relay {
+    --ink-2: var(--on-accent);
+    --text: var(--on-accent);
+    --accent-ink: var(--on-accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 59.99rem) {
+    .copy,
+    .figure,
+    .chart {
+      margin-inline: var(--gutter);
+    }
+    .body {
+      display: grid;
+      gap: 2rem;
+      padding-bottom: 3.5rem;
+    }
+    .media :global(.photo) {
+      aspect-ratio: 4 / 3;
+    }
+    .figure {
+      order: -1;
+    }
+    .media {
+      order: -2;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .strip {
+      grid-template-columns: 5fr 3fr 3fr 1fr;
+    }
+    .strip span:nth-of-type(n) {
+      display: block;
+    }
+    .strip span:last-child {
+      text-align: right;
+    }
+    .body {
+      --edge: max(var(--gutter), (100vw - var(--page)) / 2);
+      display: grid;
+      min-height: 38rem;
+    }
+    .media {
+      min-height: 0;
+      overflow: clip;
+    }
+    .media :global(.photo) {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+
+    /* Portside: figure and words left, photograph to the right edge. */
+    .slab--portside .body {
+      grid-template: 'copy media' auto 'figure media' 1fr / 41fr 59fr;
+    }
+    .slab--portside .copy {
+      grid-area: copy;
+      padding: 2.5rem 2rem 0 var(--edge);
+    }
+    .slab--portside .figure {
+      grid-area: figure;
+      align-self: end;
+      padding: 0 2rem 2.5rem var(--edge);
+    }
+    .slab--portside .media {
+      grid-area: media;
+    }
+
+    /* Gridline: full photograph with the facts cut into its corner. */
+    .slab--gridline .body {
+      grid-template: '. .' 1fr 'figure .' auto 'copy .' auto / 44fr 56fr;
+    }
+    .slab--gridline .media {
+      grid-area: 1 / 1 / -1 / -1;
+    }
+    .slab--gridline .figure,
+    .slab--gridline .copy {
+      position: relative;
+      background: var(--surface);
+      padding-left: var(--edge);
+      padding-right: 2.5rem;
+    }
+    .slab--gridline .figure {
+      grid-area: figure;
+      padding-block: 2.25rem 1.5rem;
+    }
+    .slab--gridline .figure strong {
+      font-size: clamp(5rem, 11vw, 10rem);
+    }
+    .slab--gridline .copy {
+      grid-area: copy;
+      padding-bottom: 2rem;
+      gap: 0.6rem;
+    }
+
+    /* Fieldnote: tall photograph, then words and the chart. */
+    .slab--fieldnote .body {
+      grid-template: 'media figure copy' auto 'media chart chart' 1fr / 36fr 30fr 34fr;
+    }
+    .slab--fieldnote .media {
+      grid-area: media;
+    }
+    .slab--fieldnote .figure {
+      grid-area: figure;
+      padding: 2.5rem 1rem 0 3rem;
+    }
+    .slab--fieldnote .figure strong {
+      font-size: clamp(5rem, 11vw, 10rem);
+    }
+    .slab--fieldnote .copy {
+      grid-area: copy;
+      padding: 2.5rem var(--edge) 0 1rem;
+    }
+    .slab--fieldnote .chart {
+      grid-area: chart;
+      align-self: end;
+      padding: 1.5rem var(--edge) 2rem 3rem;
+    }
+
+    /* Relay: the figure takes the width. */
+    .slab--relay .body {
+      grid-template: 'figure figure media' 1fr 'copy copy media' auto / 1fr 1fr 34fr;
+      grid-template-columns: 33fr 33fr 34fr;
+    }
+    .slab--relay .figure {
+      grid-area: figure;
+      padding: 2rem 0 0 var(--edge);
+    }
+    .slab--relay .figure strong {
+      font-size: clamp(9rem, min(25vw, (100svh - 35.5rem) * 1.16), 25rem);
+      font-stretch: 125%;
+      margin-left: -0.05em;
+    }
+    .slab--relay .copy {
+      grid-area: copy;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2rem;
+      padding: 0 2rem 2.5rem var(--edge);
+    }
+    .slab--relay .headline {
+      grid-row: span 2;
+    }
+    .slab--relay .media {
+      grid-area: media;
+    }
+  }
+
+  /*
+   * Files in a drawer: each case slides over the last and leaves its title strip
+   * showing. All slabs end on the same line, so they leave together.
+   */
+  @media (min-width: 60rem) and (min-height: 46rem) {
+    /* The heading takes the place of the site header while that one is away. */
+    .head {
+      position: sticky;
+      top: 0;
+      align-items: center;
+      flex-wrap: nowrap;
+      height: var(--header-h);
+      margin-bottom: 0;
+    }
+    /* Focus brings the site header back, so the heading drops below it. */
+    .head:has(:focus-visible) {
+      top: var(--header-h);
+      z-index: 2;
+      background: var(--bg);
+      box-shadow: 0 0 0 100vmax var(--bg);
+      clip-path: inset(0 -100vmax);
+    }
+    .stack {
+      --strip: 3.5rem;
+      --room: calc(100svh - var(--header-h));
+    }
+    .slab {
+      position: sticky;
+      top: calc(var(--header-h) + var(--i) * var(--strip));
+      display: grid;
+      grid-template-rows: var(--strip) 1fr;
+      height: calc(var(--room) - var(--i) * var(--strip));
+      overflow: clip;
+    }
+    .body {
+      min-height: 0;
+    }
+    .slab--fieldnote .chart :global(:is(.axis, .plot)) {
+      height: calc(100svh - 42.5rem);
+    }
+    /* The strips must line up by the time the slab stops moving. */
+    .slab--fieldnote .media :global(.strip picture) {
+      animation-range: entry 10% entry 65%;
+    }
+    /* Keyboard focus must never land under a later slab. */
+    .slab:has(:focus-visible) {
+      z-index: 1;
+    }
+  }
+  @media (min-width: 60rem) and (min-height: 46rem) and (max-height: 53.99rem) {
+    /* No room for the chart here, so the figure grows into its place. */
+    .slab--fieldnote .chart {
+      display: none;
+    }
+    .slab--fieldnote .body {
+      grid-template: 'media figure' 1fr 'media copy' auto / 36fr 64fr;
+    }
+    .slab--fieldnote .figure strong {
+      font-size: clamp(9rem, min(24vw, (100svh - 33.5rem) * 1.16), 22rem);
+    }
+    .slab--fieldnote .copy {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2rem;
+      padding: 0 var(--edge) 2rem 3rem;
+    }
+    .slab--fieldnote .headline {
+      grid-row: span 2;
+    }
+  }
+</style>

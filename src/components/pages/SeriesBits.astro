@@ -1,0 +1,76 @@
+---
+import './cue.css';
+import type { CaseStudy } from '@/data/site';
+
+/** A case series as twelve marks, with the first and last value in words. */
+interface Props {
+  series: CaseStudy['series'];
+}
+const { series } = Astro.props;
+const top = Math.max(...series.points);
+---
+
+<div class="series" data-cue="once">
+  <div class="marks" aria-hidden="true">
+    {
+      series.points.map((value, i) => (
+        <i class:list={{ after: i >= series.launchIndex }} style={`--h:${Math.max(value / top, 0.04)};--i:${i}`} />
+      ))
+    }
+  </div>
+  <p>
+    <strong class="num">{series.points[0]} to {series.points.at(-1)} {series.unit}</strong>
+    {series.label}, over twelve months
+  </p>
+</div>
+
+<script>
+  import './cue';
+</script>
+
+<style>
+  .series {
+    display: flex;
+    align-items: end;
+    gap: 1.25rem;
+  }
+  .marks {
+    display: flex;
+    flex: none;
+    align-items: end;
+    gap: 6px;
+    height: 3.75rem;
+  }
+  .marks i {
+    width: 4px;
+    height: calc(var(--h) * 100%);
+    border-radius: 1px;
+    background: var(--data-2);
+    transform-origin: bottom;
+  }
+  .marks .after {
+    background: var(--data-1);
+  }
+  p {
+    font-size: var(--step--1);
+    font-stretch: 85%;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  strong {
+    display: block;
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 100%;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  @keyframes series-bits-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  [data-state] .marks i {
+    animation: series-bits-grow 560ms var(--ease-out) calc(var(--i) * 45ms) both var(--play, running);
+  }
+</style>

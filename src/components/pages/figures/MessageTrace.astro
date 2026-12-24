@@ -1,0 +1,167 @@
+---
+import Specimen from './Specimen.astro';
+
+interface Props {
+  title?: string;
+}
+const { title = 'Where purchase order 48213 went, start to finish' } = Astro.props;
+
+const stops = [
+  { name: 'Field app', did: 'Order raised on site', at: '0 ms' },
+  { name: 'Relay', did: 'Checked against its type', at: '80 ms' },
+  { name: 'Finance', did: 'Budget code matched', at: '410 ms' },
+  { name: 'Stock', did: 'Two lines reserved', at: '760 ms' },
+  { name: 'Supplier', did: 'Order confirmed', at: '1,400 ms' },
+];
+---
+
+<Specimen title={title} play="loop">
+  <ol class="trace" role="list">
+    {
+      stops.map((stop, i) => (
+        <li style={`--i:${i}`}>
+          <span class="time num">{stop.at}</span>
+          <i class="node" aria-hidden="true" />
+          <strong>{stop.name}</strong>
+          <span class="did">{stop.did}</span>
+        </li>
+      ))
+    }
+  </ol>
+</Specimen>
+
+<style>
+  .trace {
+    display: grid;
+    position: relative;
+  }
+  .trace li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.75rem 1fr auto;
+    align-items: baseline;
+    padding-bottom: 1.4rem;
+  }
+  .trace li:last-child {
+    padding-bottom: 0;
+  }
+  .node {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+    align-self: center;
+    width: 15px;
+    height: 15px;
+    border: 2.5px solid var(--data-2);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  li:last-child .node {
+    width: 5px;
+    margin-left: 5px;
+    border: 0;
+    border-radius: 1px;
+    background: var(--data-1);
+  }
+  strong {
+    grid-area: 1 / 2;
+    font-size: 1.2em;
+    font-weight: 620;
+    font-stretch: 100%;
+  }
+  .time {
+    grid-area: 1 / 3;
+  }
+  .did {
+    grid-area: 2 / 2 / auto / -1;
+    color: var(--muted);
+  }
+  /* The line to the next stop, and the bit that travels it. */
+  li:not(:last-child)::before,
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 6.5px;
+    top: 1.6em;
+    bottom: -0.2em;
+  }
+  li:not(:last-child)::before {
+    width: 2px;
+    background: repeating-linear-gradient(180deg, var(--line-strong) 0 5px, transparent 5px 10px);
+  }
+  li:not(:last-child)::after {
+    width: 2px;
+    background: var(--data-1);
+    clip-path: inset(100% 0 0 0);
+  }
+  @keyframes message-trace-down {
+    0% {
+      clip-path: inset(0 0 100% 0);
+    }
+    6% {
+      clip-path: inset(0 0 40% 0);
+    }
+    14%,
+    100% {
+      clip-path: inset(100% 0 0 0);
+    }
+  }
+  @keyframes message-trace-across {
+    0% {
+      clip-path: inset(0 100% 0 0);
+    }
+    6% {
+      clip-path: inset(0 40% 0 0);
+    }
+    14%,
+    100% {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  [data-state='run'] li::after {
+    animation: message-trace-down 6s linear calc(var(--i) * 700ms) infinite both;
+  }
+  @container (min-width: 44rem) {
+    .trace {
+      grid-template-columns: repeat(4, 1fr) auto;
+      padding-top: 0.5rem;
+    }
+    .trace li {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+      padding: 0 1rem 0 0;
+    }
+    .time {
+      grid-area: 1 / 1;
+      font-size: var(--step-1);
+      font-stretch: 100%;
+    }
+    .node,
+    li:last-child .node {
+      grid-area: 2 / 1;
+      margin-block: 0.9rem;
+    }
+    li:last-child .node {
+      margin-left: 0;
+    }
+    strong {
+      grid-area: 3 / 1;
+    }
+    .did {
+      grid-area: 4 / 1;
+    }
+    li:not(:last-child)::before,
+    li:not(:last-child)::after {
+      inset: auto 6px auto 21px;
+      top: calc(var(--step-1) * 1.35 + 0.25rem + 0.9rem + 6.5px);
+      width: auto;
+      height: 2px;
+    }
+    li:not(:last-child)::before {
+      background: repeating-linear-gradient(90deg, var(--line-strong) 0 5px, transparent 5px 10px);
+    }
+    [data-state='run'] li::after {
+      animation-name: message-trace-across;
+    }
+  }
+</style>

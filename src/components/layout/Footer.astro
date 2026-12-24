@@ -1,0 +1,402 @@
+---
+import { nav, offices, services, site } from '@/data/site';
+import { url } from '@/lib/url';
+import { wall } from '@/lib/clock';
+
+const { address } = site;
+
+// The band shows one Sydney day, 10 units an hour. Bits run from 8:30 am to 5:30 pm, the rest are rings.
+const rings = Array.from({ length: 24 }, (_, h) => h * 10 + 5);
+const desk = Array.from({ length: 10 }, (_, i) => 85 + i * 10);
+
+const offsetHours = (tz: string, at: Date) =>
+  (+wall('Australia/Sydney', at) - +wall(tz, at)) / 3_600_000;
+const built = new Date();
+const rows = offices.map((office) => ({ ...office, shift: offsetHours(office.tz, built) }));
+
+// The wordmark runs through the width axis of the typeface, narrow to wide.
+const letters = [...site.name].map((letter, i, all) => ({
+  letter,
+  stretch: Math.round(62 + (63 * i) / (all.length - 1)),
+}));
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <section class="roster" aria-labelledby="roster-title">
+      <h2 id="roster-title">Who is at their desk</h2>
+      <p class="note">
+        Marks are office hours and rings are the rest, all drawn on Sydney time. The line is now.
+      </p>
+      <ul class="rows" role="list" data-roster>
+        {
+          rows.map((row) => (
+            <li data-tz={row.tz} style={`--shift:${row.shift}`}>
+              <span class="city">{row.city}</span>
+              <span class="time num" data-time />
+              <span class="state" data-state />
+              <svg viewBox="0 0 240 12" aria-hidden="true">
+                {rings.map((x) => (
+                  <circle cx={x} cy="6" r="1.7" />
+                ))}
+                <g class="desk">
+                  <rect x="80" y="0" width="100" height="12" />
+                  <path d={desk.map((x) => `M${x} 1.5v9`).join('')} />
+                </g>
+                <path class="tick" d="M0 0v12" />
+              </svg>
+            </li>
+          ))
+        }
+        <li class="now" aria-hidden="true" data-now hidden></li>
+      </ul>
+    </section>
+
+    <div class="columns">
+      <section class="contact" aria-labelledby="footer-contact">
+        <h2 id="footer-contact">Contact</h2>
+        <address>
+          <a class="big num" href={site.phone.href}>{site.phone.label}</a>
+          <a class="big" href={site.email.href}>{site.email.label}</a>
+          <p>
+            {address.street}<br />
+            {address.city}
+            {' '}{address.state}
+            {' '}{address.postcode}, {address.country}
+          </p>
+          <p>{site.hours}</p>
+        </address>
+      </section>
+      <nav aria-labelledby="footer-services">
+        <h2 id="footer-services">Services</h2>
+        <ul class="two" role="list">
+          {
+            services.map((service) => (
+              <li>
+                <a href={url(`/services/#${service.slug}`)}>{service.title}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <nav aria-labelledby="footer-pages">
+        <h2 id="footer-pages">Pages</h2>
+        <ul class="pages" role="list">
+          {
+            [{ label: 'Home', href: '/' }, ...nav].map((item) => (
+              <li>
+                <a href={url(item.href)}>{item.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+
+    <div class="legal">
+      <p>
+        {site.legalName} is a fictional company. This site is a website template, and its people, clients and
+        figures are invented.
+      </p>
+      <a href={url('/privacy/')}>Privacy</a>
+    </div>
+
+    <p class="sign" aria-hidden="true">
+      {letters.map(({ letter, stretch }, i) => (
+        <span style={`font-stretch:${stretch}%;--i:${i}`}>{letter}</span>
+      ))}
+    </p>
+  </div>
+</footer>
+
+<script>
+  import { time12, wall } from '@/lib/clock';
+
+  document.addEventListener('astro:page-load', () => {
+    const roster = document.querySelector<HTMLElement>('[data-roster]');
+    const line = roster?.querySelector<HTMLElement>('[data-now]');
+    if (!roster || !line) return;
+    const rows = [...roster.querySelectorAll<HTMLElement>('[data-tz]')];
+
+    const tick = () => {
+      const at = new Date();
+      const sydney = wall('Australia/Sydney', at);
+      line.hidden = false;
+      roster.style.setProperty('--at', String((sydney.getUTCHours() + sydney.getUTCMinutes() / 60) / 24));
+      for (const row of rows) {
+        const local = wall(row.dataset.tz!, at);
+        const hour = local.getUTCHours() + local.getUTCMinutes() / 60;
+        const weekday = local.getUTCDay() > 0 && local.getUTCDay() < 6;
+        row.style.setProperty('--shift', String(Math.round((+sydney - +local) / 3_600_000)));
+        row.querySelector('[data-time]')!.textContent = time12(local);
+        const open = weekday && hour >= 8.5 && hour < 17.5;
+        row.toggleAttribute('data-open', open);
+        row.querySelector('[data-state]')!.textContent = open ? 'At work' : weekday ? 'Closed for the day' : 'Weekend';
+      }
+    };
+
+    let timer = 0;
+    const start = () => {
+      clearTimeout(timer);
+      tick();
+      timer = window.setTimeout(start, 60_000 - (Date.now() % 60_000));
+    };
+    // Tick only while the roster is on screen.
+    const seen = new IntersectionObserver(([entry]) => (entry?.isIntersecting ? start() : clearTimeout(timer)));
+    seen.observe(roster);
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        seen.disconnect();
+        clearTimeout(timer);
+      },
+      { once: true },
+    );
+  });
+</script>
+
+<style>
+  .footer {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 80rem;
+    position: relative;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding-top: clamp(3.5rem, 2rem + 6vw, 7rem);
+  }
+
+  .roster {
+    display: grid;
+    gap: var(--space-2) var(--space-4);
+  }
+  .roster h2 {
+    font-size: var(--step-3);
+    font-stretch: 118%;
+  }
+  .note {
+    color: var(--muted);
+    max-width: 38ch;
+  }
+  .rows {
+    --label: 0px;
+    position: relative;
+    margin-top: var(--space-2);
+  }
+  .rows li[data-tz] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--line);
+  }
+  .city {
+    font-weight: 620;
+    font-stretch: 108%;
+  }
+  .time {
+    font-size: var(--step-1);
+    font-weight: 560;
+    font-stretch: 85%;
+    line-height: 1;
+    min-height: 1em;
+    text-align: right;
+  }
+  .state {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 1.55em;
+    font-size: var(--step--1);
+    font-stretch: 85%;
+    color: var(--muted);
+  }
+  [data-open] .state {
+    font-weight: 620;
+    color: var(--text);
+  }
+  .rows svg {
+    grid-column: 1 / -1;
+    width: 100%;
+    overflow: hidden;
+  }
+  circle {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 0.8;
+  }
+  .desk {
+    transform: translateX(calc(var(--shift) * 10px));
+  }
+  .desk rect {
+    fill: var(--surface);
+  }
+  .desk path {
+    stroke: var(--text);
+    stroke-width: 1.7;
+  }
+  .tick {
+    stroke: var(--accent-ink);
+    stroke-width: 1.4;
+    transform: translateX(calc(var(--at, -1) * 240px));
+  }
+  .now {
+    display: none;
+    position: absolute;
+    inset: 0 0 0 var(--label);
+    pointer-events: none;
+  }
+  .now::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--at) * 100%);
+    width: 2px;
+    background: var(--accent-ink);
+  }
+
+  .columns {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+  .two,
+  .pages {
+    columns: 2;
+    column-gap: 1rem;
+  }
+  .columns h2 {
+    margin-bottom: 0.5rem;
+    font-size: var(--step-0);
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.55;
+  }
+  .columns li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .columns a:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+  address {
+    font-style: normal;
+    color: var(--muted);
+  }
+  address p {
+    margin-top: 0.75rem;
+  }
+  .big {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 2.75rem;
+    font-size: var(--step-1);
+    font-weight: 560;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    margin-top: var(--space-4);
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .legal p {
+    max-width: 78ch;
+  }
+  .legal a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .sign {
+    container-type: inline-size;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    max-width: none;
+    margin-top: var(--space-3);
+    overflow: clip;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .sign span {
+    font-size: 27cqi;
+    font-weight: 720;
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+  /* Optical margin: the capital's side bearing would indent it. */
+  .sign span:first-child {
+    margin-left: -1.3cqi;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .sign {
+        view-timeline: --sign block;
+      }
+      .sign span {
+        animation: letter-up linear both;
+        animation-timeline: --sign;
+        animation-range: entry calc(var(--i) * 7%) entry calc(52% + var(--i) * 7%);
+      }
+    }
+  }
+  @keyframes letter-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @media (min-width: 54rem) {
+    .roster {
+      grid-template-columns: 1fr auto;
+      align-items: end;
+    }
+    .rows {
+      --label: 27rem;
+      grid-column: 1 / -1;
+      margin-top: var(--space-3);
+    }
+    .now {
+      display: block;
+    }
+    .tick {
+      display: none;
+    }
+    .rows li[data-tz] {
+      grid-template-columns: 8.5rem 7rem 9.5rem 1fr;
+      gap: 0 0.666rem;
+      align-items: center;
+    }
+    .time {
+      text-align: left;
+    }
+    .state,
+    .rows svg {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .columns {
+      grid-template-columns: 4fr 4fr 1fr;
+    }
+    .pages {
+      columns: 1;
+    }
+  }
+</style>

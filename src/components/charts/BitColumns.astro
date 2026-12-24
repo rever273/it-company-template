@@ -1,0 +1,171 @@
+---
+import './charts.css';
+
+interface Props {
+  label: string;
+  values: readonly number[];
+  unit?: string;
+}
+
+const { label, values, unit = '' } = Astro.props;
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LANES = 3;
+const last = values.length - 1;
+const max = Math.max(...values);
+
+// One mark is one item until a column would grow past about 25 rows.
+const per = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((n) => max / n <= 75) ?? max / 75;
+const rows = Math.ceil(Math.round(max / per) / LANES);
+const columns = values.map((value, i) => {
+  const marks = Math.round(value / per);
+  const full = Math.floor(marks / LANES);
+  // Rows fall in blocks of three to keep the element count low.
+  const blocks = Array.from({ length: Math.ceil(full / 3) }, (_, b) => Math.min(3, full - b * 3));
+  return { value, month: months[i % 12]!, blocks, rest: marks % LANES };
+});
+const text = (value: number) => `${value.toLocaleString('en-AU')}${unit ? ` ${unit}` : ''}`;
+const scrub = columns.map(({ value, month }, i) => ({
+  x: Math.round(((i + 0.5) / values.length) * 10000) / 100,
+  value: text(value),
+  name: month,
+}));
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    {label}
+    <span class="sub">
+      Each mark is {per === 1 ? 'one' : `about ${per}`} {per === 1 ? unit.replace(/s$/, '') : unit}
+    </span>
+  </figcaption>
+  <div class="body" style={`--rows:${rows};--cols:${values.length}`}>
+    <div class="plot" data-scrub={JSON.stringify(scrub)} style="--x:0">
+      <div class="columns" aria-hidden="true">
+        {
+          columns.map(({ value, blocks, rest }, i) => (
+            <span class:list={['column', { now: i === last }]} style={`--c:${i}`}>
+              {blocks.map((n, b) => <i style={`--n:${n};--b:${b}`} />)}
+              {rest > 0 && <i class="rest" style={`--n:1;--m:${rest};--b:${blocks.length}`} />}
+              {(i === 0 || i === last) && <b>{value.toLocaleString('en-AU')}</b>}
+            </span>
+          ))
+        }
+      </div>
+      <i class="hair" aria-hidden="true"></i>
+      <div class="readout" aria-hidden="true"><strong></strong><span></span></div>
+      <input
+        type="range"
+        min="0"
+        max={last}
+        value={last}
+        aria-label={`${label}, choose a month`}
+        aria-valuetext={`${columns[last]!.month}: ${text(values[last]!)}`}
+        hidden
+      />
+    </div>
+    <div class="months" aria-hidden="true">
+      {columns.map(({ month }) => <span class="tag">{month[0]}<span>{month.slice(1)}</span></span>)}
+    </div>
+  </div>
+  <div class="visually-hidden">
+    <table>
+      <caption>{label} by month</caption>
+      <thead><tr><th scope="col">Month</th><th scope="col">{unit || 'Count'}</th></tr></thead>
+      <tbody>
+        {columns.map(({ month, value }) => <tr><th scope="row">{month}</th><td>{value}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .body {
+    /* Whole pixels keep every mark equally sharp. */
+    --px: 6px;
+    --px: clamp(5px, round(down, 100cqw / var(--cols) * 0.24, 1px), 18px);
+    --w: 2px;
+    --w: max(2px, round(var(--px) * 0.3, 1px));
+    --py: clamp(8px, round(0.9cqw + 5px, 1px), 15px);
+  }
+  .plot {
+    position: relative;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    height: calc(var(--rows) * var(--py) + 2.25rem);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .column {
+    position: relative;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    overflow-y: clip;
+    --ink: var(--data-2);
+  }
+  .now {
+    --ink: var(--data-1);
+  }
+  .column i {
+    flex: none;
+    width: calc(var(--px) * 2 + var(--w));
+    height: calc(var(--n) * var(--py));
+    background:
+      linear-gradient(90deg, var(--ink) var(--w), transparent 0) 0 0 / var(--px) var(--py);
+    mask: linear-gradient(#000 calc(100% - 3px), transparent 0) 0 0 / 100% var(--py);
+  }
+  .column .rest {
+    background-size: var(--px) 100%;
+    clip-path: inset(0 calc((3 - var(--m)) * var(--px) - 1px) 0 0);
+  }
+  .column b {
+    margin-bottom: 0.3rem;
+    font-size: 1rem;
+    font-weight: 600;
+    font-stretch: 80%;
+    line-height: 1;
+    color: var(--muted);
+  }
+  .column.now b {
+    font-size: 1.5rem;
+    font-weight: 660;
+    color: var(--text);
+  }
+  .hair {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    width: calc(100% / var(--cols));
+    translate: -50%;
+    bottom: -3px;
+    height: 3px;
+    background: var(--text);
+  }
+  .months {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    padding-top: 0.55rem;
+    text-align: center;
+  }
+  .months span span {
+    display: none;
+  }
+  @container (min-width: 28rem) {
+    .months span span {
+      display: inline;
+    }
+  }
+
+  [data-play] .column i {
+    animation: drop 0.55s calc(var(--c) * 45ms + var(--b) * 70ms) cubic-bezier(0.3, 0.9, 0.35, 1) both;
+  }
+  @keyframes drop {
+    from {
+      transform: translateY(-22rem);
+    }
+  }
+</style>

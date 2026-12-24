@@ -1,0 +1,220 @@
+---
+import './later.css';
+import { services } from '@/data/site';
+import { url } from '@/lib/url';
+import ServiceDrawing from './ServiceDrawing.astro';
+---
+
+<section class="section later" style="--tall:75rem;--short:82rem" data-scene="streams" data-scene-calm aria-labelledby="services-title">
+  <div class="wrap">
+    <h2 id="services-title" data-reveal>What we build and look after</h2>
+
+    <div class="index" data-service-index>
+      {
+        services.map((service, index) => (
+          <details name="services" open={index === 0}>
+            <summary>
+              <span class="bit" aria-hidden="true" />
+              <h3>{service.title}</h3>
+            </summary>
+            <div class="stage panel">
+              <div class="drawing">
+                <ServiceDrawing slug={service.slug} />
+              </div>
+              <div class="copy">
+                <p class="summary">{service.summary}</p>
+                <p class="detail">{service.detail}</p>
+                <a href={url(`/services/#${service.slug}`)}>More about {service.title.replace(/^./, (c) => c.toLowerCase())}</a>
+              </div>
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  // On wide screens the index behaves like a menu: pointing at a name or
+  // tabbing to it opens its drawing. Phones keep the native accordion.
+  document.addEventListener('astro:page-load', () => {
+    const index = document.querySelector<HTMLElement>('[data-service-index]');
+    if (!index) return;
+    const wide = matchMedia('(min-width: 60rem)');
+
+    const watch = new IntersectionObserver(([entry]) => {
+      index.toggleAttribute('data-live', entry?.isIntersecting ?? false);
+    });
+    watch.observe(index);
+    document.addEventListener('astro:before-swap', () => watch.disconnect(), { once: true });
+
+    const show = (event: Event) => {
+      if (!wide.matches || !(event.target instanceof Element)) return;
+      const row = event.target.closest('summary')?.parentElement;
+      if (row instanceof HTMLDetailsElement) row.open = true;
+    };
+    index.addEventListener('pointerover', show);
+    index.addEventListener('focusin', show);
+    index.addEventListener('click', (event) => {
+      if (!wide.matches || !(event.target instanceof Element)) return;
+      const row = event.target.closest('summary')?.parentElement;
+      if (row instanceof HTMLDetailsElement && row.open) event.preventDefault();
+    });
+  });
+</script>
+
+<style>
+  h2 {
+    max-width: 14ch;
+    margin-bottom: clamp(2rem, 1rem + 4vw, 4.5rem);
+  }
+  details {
+    border-top: 1px solid var(--line-strong);
+  }
+  details:last-child {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    min-height: 4rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  h3 {
+    font-size: clamp(1.45rem, 0.9rem + 2.45vw, 3.4rem);
+    line-height: 1.1;
+    font-stretch: 100%;
+    font-weight: 560;
+    letter-spacing: -0.025em;
+    transform-origin: 0 50%;
+  }
+  [open] h3 {
+    font-stretch: 125%;
+    font-weight: 660;
+  }
+
+  /* Closed is a ring, open is a dash. */
+  .bit {
+    position: relative;
+    flex: none;
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .bit::before,
+  .bit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transition: transform var(--base) var(--ease-out);
+  }
+  .bit::before {
+    border: 2px solid var(--line-strong);
+    border-radius: 50%;
+  }
+  .bit::after {
+    inset: -0.35rem 0.27rem;
+    border-radius: 2px;
+    background: var(--accent-ink);
+    transform: scaleY(0);
+  }
+  summary:hover .bit::before {
+    border-color: var(--text);
+  }
+  [open] .bit::before {
+    transform: scale(0);
+  }
+  [open] .bit::after {
+    transform: none;
+  }
+
+  .stage {
+    display: grid;
+    margin-bottom: 1.5rem;
+    overflow: clip;
+  }
+  .drawing {
+    aspect-ratio: 4 / 3;
+    padding: 1rem;
+  }
+  .copy {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .summary {
+    font-size: var(--step-1);
+    line-height: 1.25;
+    font-weight: 560;
+  }
+  .detail {
+    color: var(--muted);
+  }
+  .copy a {
+    justify-self: start;
+    padding-block: 0.6rem;
+  }
+
+  @media (min-width: 60rem) {
+    .index {
+      position: relative;
+      min-height: 41rem;
+    }
+    details,
+    details:last-child {
+      width: 53%;
+      border-bottom: 0;
+      border-color: var(--line);
+    }
+    details:first-child {
+      border-top-color: transparent;
+    }
+    summary {
+      min-height: 5.1rem;
+    }
+    .stage {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 43%;
+      margin: 0;
+      grid-template-rows: 1fr auto;
+    }
+    .drawing {
+      aspect-ratio: auto;
+      min-height: 0;
+      padding: 1.5rem;
+    }
+    .copy {
+      padding: 1.5rem 2rem 1.6rem;
+      min-height: 15.5rem;
+      align-content: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='off'])) {
+      & [open] h3 {
+        animation: widen 420ms var(--ease-out);
+      }
+      & [open] .stage {
+        animation: service-unroll 620ms var(--ease-out);
+      }
+    }
+  }
+  /* The name switches to its wide cut at once; the scale hides the switch. */
+  @keyframes widen {
+    from {
+      transform: scaleX(0.82);
+    }
+  }
+  @keyframes service-unroll {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+</style>

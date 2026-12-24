@@ -1,0 +1,235 @@
+---
+import Base from '@/layouts/Base.astro';
+import PipelineDiagram from '@/components/charts/PipelineDiagram.astro';
+import NextStep from '@/components/pages/NextStep.astro';
+import ServiceIndex from '@/components/pages/ServiceIndex.astro';
+import ChangePlan from '@/components/pages/figures/ChangePlan.astro';
+import DomainModel from '@/components/pages/figures/DomainModel.astro';
+import Forecast from '@/components/pages/figures/Forecast.astro';
+import MessageTrace from '@/components/pages/figures/MessageTrace.astro';
+import OfflineSync from '@/components/pages/figures/OfflineSync.astro';
+import OnCallWeek from '@/components/pages/figures/OnCallWeek.astro';
+import PageBudget from '@/components/pages/figures/PageBudget.astro';
+import ThreatMatrix from '@/components/pages/figures/ThreatMatrix.astro';
+import { serviceNotes } from '@/components/pages/notes';
+import { cases, services } from '@/data/site';
+import { url } from '@/lib/url';
+
+const figures: Record<string, typeof DomainModel> = {
+  'custom-software': DomainModel,
+  'web-platforms': PageBudget,
+  'mobile-apps': OfflineSync,
+  'cloud-devops': ChangePlan,
+  'data-analytics': Forecast,
+  integration: MessageTrace,
+  'cyber-security': ThreatMatrix,
+  support: OnCallWeek,
+};
+/** Figures that read along a time axis get the full column. */
+const wide = new Set(['mobile-apps', 'integration']);
+
+const entries = services.map((service) => {
+  const notes = serviceNotes[service.slug];
+  return {
+    ...service,
+    note: notes?.note,
+    seenIn: cases.find((study) => study.slug === notes?.seenIn),
+    Figure: figures[service.slug],
+    wide: wide.has(service.slug),
+  };
+});
+---
+
+<Base
+  title="Services"
+  description="Eight services from one engineering team: custom software, web, mobile, cloud, data, integration, security and support."
+  scene="streams"
+>
+  <header class="opening" data-scene="streams">
+    <div class="wrap">
+      <h1>From the first site visit to the night shift</h1>
+      <p class="lede">
+        Eight services, one engineering team. Take a single piece of work, or hand us the whole
+        system. Each one below comes with an example of what you would see.
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap body" data-scene="streams" data-scene-calm>
+    <ServiceIndex />
+    <div class="list">
+      {
+        entries.map(({ Figure, ...service }) => (
+          <section id={service.slug} class:list={['service', { wide: service.wide }]} aria-labelledby={`${service.slug}-title`}>
+            <div class="head">
+              <h2 id={`${service.slug}-title`}>{service.title}</h2>
+              <p class="summary">{service.summary}</p>
+            </div>
+            <div class="text">
+              <p>{service.detail}</p>
+              <p>{service.note}</p>
+              <ul role="list">
+                {service.includes.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+              {service.seenIn && (
+                <p class="seen">
+                  See it at work in{' '}
+                  <a href={url(`/work/${service.seenIn.slug}/`)}>{service.seenIn.name}</a>
+                </p>
+              )}
+            </div>
+            <div class="figure">{Figure && <Figure />}</div>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+
+  <section class="section release" data-scene="stack" data-scene-calm aria-labelledby="release-title">
+    <div class="wrap">
+      <div class="release-head">
+        <h2 id="release-title">Whatever we build, it ships the same way</h2>
+        <p class="lede">
+          Every change takes this path, including a one-line fix on a Friday. Nothing reaches your
+          users without passing each stop.
+        </p>
+      </div>
+      <PipelineDiagram />
+    </div>
+  </section>
+
+  <NextStep
+    heading="Not sure which of the eight you need?"
+    text="Tell us what goes wrong today and who it holds up. We will reply with the smallest piece of work that would help."
+  />
+</Base>
+
+<style>
+  .opening {
+    padding-block: clamp(4rem, 2rem + 9vw, 10rem) clamp(4rem, 2rem + 7vw, 8rem);
+  }
+  .opening .wrap {
+    display: grid;
+    gap: var(--space-4);
+  }
+  h1 {
+    max-width: 13ch;
+    font-stretch: 122%;
+  }
+  .body {
+    padding-bottom: var(--space-section);
+  }
+  .service {
+    display: grid;
+    gap: var(--space-3) var(--space-4);
+    padding-block: clamp(3.5rem, 2rem + 5vw, 7rem);
+    border-top: 1px solid var(--line-strong);
+  }
+  /* Sections further down are laid out as they come near. */
+  .service:nth-child(n + 2) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 55rem;
+  }
+  .service:first-child {
+    padding-top: var(--space-4);
+  }
+  .service > * {
+    min-width: 0;
+  }
+  h2 {
+    font-stretch: 118%;
+  }
+  .summary {
+    margin-top: 0.75rem;
+    font-size: var(--step-1);
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .text {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+  .text ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-2);
+    margin-top: var(--space-1);
+    border-bottom: 1px solid var(--line);
+    font-stretch: 85%;
+  }
+  .text li {
+    padding-block: 0.55rem;
+    border-top: 1px solid var(--line);
+  }
+  .seen a {
+    display: inline-block;
+    padding-block: 0.65rem;
+    font-weight: 620;
+  }
+  .release-head {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .release {
+    --chart-bg: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 48rem) {
+    .service {
+      grid-template-columns: 5fr 6fr;
+    }
+    .service:nth-child(n + 2) {
+      contain-intrinsic-height: auto 39rem;
+    }
+    .text ul {
+      grid-template-columns: 1fr;
+    }
+    .head {
+      grid-column: 1 / -1;
+      margin-bottom: var(--space-2);
+    }
+    .service:nth-child(4n + 2) .figure,
+    .service:nth-child(5) .figure,
+    .service:nth-child(8) .figure {
+      order: -1;
+    }
+    .service:nth-child(4n + 2) .head,
+    .service:nth-child(5) .head,
+    .service:nth-child(8) .head {
+      order: -2;
+    }
+    .wide .figure {
+      order: 0 !important;
+      grid-column: 1 / -1;
+    }
+    .wide .text {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2) var(--space-4);
+    }
+    .wide .text ul {
+      grid-area: 1 / 2 / span 3;
+      align-self: start;
+      margin-top: 0;
+    }
+    .release-head {
+      grid-template-columns: 7fr 5fr;
+      align-items: end;
+    }
+  }
+  @media (min-width: 68rem) {
+    .opening .wrap {
+      grid-template-columns: 8fr 4fr;
+      align-items: end;
+    }
+    .body {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+      gap: clamp(3rem, 6vw, 7rem);
+    }
+  }
+</style>

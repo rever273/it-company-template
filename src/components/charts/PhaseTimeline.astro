@@ -1,0 +1,115 @@
+---
+import './charts.css';
+
+interface Props {
+  items: readonly { title: string; text: string; weeks: number }[];
+}
+
+const { items } = Astro.props;
+const total = items.reduce((sum, item) => sum + item.weeks, 0);
+let week = 0;
+const phases = items.map((item) => {
+  const start = week;
+  week += item.weeks;
+  return { ...item, start };
+});
+const step = [1, 2, 4, 6, 8, 12, 26, 52].find((n) => total / n <= 5) ?? Math.ceil(total / 4);
+const axis = Array.from({ length: Math.floor(total / step) }, (_, i) => (i + 1) * step);
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    Project phases over {total} weeks
+    <span class="sub">Each mark is one week</span>
+  </figcaption>
+  <div class="phases" style={`--total:${total}`}>
+    <ol role="list">
+      {
+        phases.map(({ title, text, weeks, start }, i) => (
+          <li style={`--from:${start};--v:${weeks};--i:${i}`}>
+            <div class="track">
+              <i class="ticks" aria-hidden="true" />
+            </div>
+            <div class="text">
+              <strong>{title}</strong>{' '}
+              <span class="tag">{weeks} {weeks === 1 ? 'week' : 'weeks'}</span>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="axis" aria-hidden="true">
+      {axis.map((n, i) => <span class="tag" style={`--at:${n}`}>{i === 0 && 'Week '}{n}</span>)}
+    </div>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .phases {
+    --pitch: round(down, 100cqw / var(--total), 0.5px);
+    --gap: 380ms;
+    --time: 700ms;
+    width: calc(var(--total) * var(--pitch));
+  }
+  li {
+    --ink: var(--data-2);
+    padding-bottom: 1.5rem;
+  }
+  li:last-child {
+    --ink: var(--data-1);
+  }
+  .track {
+    border-bottom: 1px solid var(--line);
+  }
+  .ticks {
+    height: 2.25rem;
+    margin-left: calc(var(--from) * var(--pitch));
+  }
+  .text {
+    padding-top: 0.7rem;
+  }
+  strong {
+    margin-right: 0.5rem;
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 108%;
+    line-height: 1.2;
+  }
+  p {
+    max-width: 34ch;
+    margin-top: 0.2rem;
+    color: var(--muted);
+  }
+  .axis {
+    position: relative;
+    height: 1.75rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .axis span {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--at) * var(--pitch));
+    padding: 0.6rem 0.35rem 0 0;
+    border-right: 1px solid var(--line-strong);
+    translate: -100%;
+  }
+  /* Phones have the pixel density for a finer step. */
+  @container (max-width: 26rem) {
+    .phases {
+      --pitch: round(down, 100cqw / var(--total), 0.25px);
+    }
+  }
+  @container (min-width: 44rem) {
+    li {
+      padding-bottom: 1.5rem;
+    }
+    .text {
+      margin-left: calc(var(--from) * var(--pitch));
+    }
+  }
+</style>

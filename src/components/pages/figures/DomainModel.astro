@@ -1,0 +1,131 @@
+---
+import Specimen from './Specimen.astro';
+
+const entities = [
+  { name: 'Vessel', fields: ['name', 'arrival window', 'agent'] },
+  { name: 'Berth', fields: ['length', 'depth', 'crane reach'] },
+  { name: 'Container', fields: ['number', 'weight', 'yard slot'] },
+  { name: 'Truck visit', fields: ['booking', 'gate in', 'gate out'] },
+];
+const links = [
+  { place: 'top', from: 'many', to: 'one', text: 'A berth takes many vessels over time.' },
+  { place: 'left', from: 'one', to: 'many', text: 'A vessel carries many containers.' },
+  { place: 'bottom', from: 'many', to: 'one', text: 'A truck visit can collect many containers.' },
+];
+---
+
+<Specimen title="A domain model from the first workshop">
+  <div class="model">
+    {
+      entities.map((entity, i) => (
+        <div class={`entity e${i}`}>
+          <strong>{entity.name}</strong>
+          {entity.fields.map((field) => (
+            <span>{field}</span>
+          ))}
+        </div>
+      ))
+    }
+    {
+      links.map((link, i) => (
+        <i class:list={['link', link.place]} style={`--i:${i}`} aria-hidden="true">
+          <b class={link.from === 'one' ? 'bit' : 'ring'} />
+          <b class={link.to === 'one' ? 'bit' : 'ring'} />
+        </i>
+      ))
+    }
+  </div>
+  <ul class="key">
+    <li><i class="bit" aria-hidden="true"></i>one</li>
+    <li><i class="ring" aria-hidden="true"></i>many</li>
+  </ul>
+  <p class="visually-hidden">{links.map((link) => link.text).join(' ')}</p>
+</Specimen>
+
+<style>
+  .model {
+    display: grid;
+    grid-template-columns: 1fr clamp(2.75rem, 14cqi, 5.5rem) 1fr;
+    grid-template-rows: auto 4rem auto;
+  }
+  .entity {
+    display: grid;
+    align-content: start;
+    gap: 0.2rem;
+    padding: 0.9rem 1rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--muted);
+  }
+  .entity strong {
+    margin-bottom: 0.3rem;
+    font-size: 1.15em;
+    font-stretch: 100%;
+    color: var(--text);
+  }
+  .e0 {
+    grid-area: 1 / 1;
+  }
+  .e1 {
+    grid-area: 1 / 3;
+  }
+  .e2 {
+    grid-area: 3 / 1;
+  }
+  .e3 {
+    grid-area: 3 / 3;
+  }
+  .link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px;
+    color: var(--accent-ink);
+  }
+  .link::before {
+    content: '';
+    position: absolute;
+    background: var(--line-strong);
+    transform-origin: 0 0;
+  }
+  .top {
+    grid-area: 1 / 2;
+  }
+  .bottom {
+    grid-area: 3 / 2;
+  }
+  .left {
+    grid-area: 2 / 1;
+    flex-direction: column;
+  }
+  .top::before,
+  .bottom::before {
+    inset: calc(50% - 0.5px) 0 auto;
+    height: 1px;
+  }
+  .left::before {
+    inset: 0 auto 0 calc(50% - 0.5px);
+    width: 1px;
+  }
+  .link b {
+    position: relative;
+    font-size: 1.15em;
+  }
+  .link .ring {
+    background: var(--surface);
+  }
+  .left .bit {
+    rotate: 90deg;
+  }
+  [data-state] .link::before {
+    animation: specimen-stretch 700ms var(--ease-out) calc(var(--i) * 260ms) both var(--play, running);
+  }
+  [data-state] .left::before {
+    animation-name: specimen-grow;
+  }
+  [data-state] .link b {
+    animation: specimen-pop 420ms var(--ease-out) calc(var(--i) * 260ms + 380ms) both var(--play, running);
+  }
+</style>

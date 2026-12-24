@@ -1,0 +1,138 @@
+---
+import Specimen from './Specimen.astro';
+
+interface Props {
+  title?: string;
+}
+const { title = 'One field day, 6 am to 6 pm, in quarter hours' } = Astro.props;
+
+// Two gaps in coverage. Records queue on the device and drain on return.
+const gaps = [
+  [7, 19],
+  [29, 37],
+];
+const recorded = new Set([1, 4, 8, 9, 11, 12, 13, 15, 17, 18, 23, 26, 30, 31, 33, 34, 36, 41, 45]);
+let waiting = 0;
+const slots = Array.from({ length: 48 }, (_, i) => {
+  const covered = !gaps.some(([from, to]) => i >= from && i < to);
+  if (recorded.has(i)) waiting += 1;
+  const queue = waiting;
+  if (covered) waiting = Math.max(0, waiting - 5);
+  return { covered, queue: covered && queue < 2 ? 0 : queue };
+});
+const hours = [
+  { at: 0, label: '6 am' },
+  { at: 12, label: '9 am' },
+  { at: 24, label: 'Noon' },
+  { at: 36, label: '3 pm' },
+];
+---
+
+<Specimen title={title}>
+  <div class="chart" aria-hidden="true">
+    <span class="name">Records waiting on the device</span>
+    <div class="queue">
+      {
+        slots.map((slot, i) => (
+          <i class:list={[{ sending: slot.covered }]} style={`--n:${slot.queue};--i:${i}`} />
+        ))
+      }
+    </div>
+    <span class="name">Mobile coverage</span>
+    <div class="signal">
+      {slots.map((slot, i) => <i class={slot.covered ? 'on' : 'off'} style={`--i:${i}`} />)}
+    </div>
+    <div class="axis num">
+      {hours.map((hour) => <span style={`--at:${hour.at}`}>{hour.label}</span>)}
+    </div>
+  </div>
+  <ul class="key">
+    <li><i class="bit held" aria-hidden="true"></i>held offline</li>
+    <li><i class="bit sent" aria-hidden="true"></i>sending</li>
+    <li><i class="ring none" aria-hidden="true"></i>no coverage</li>
+  </ul>
+  <p class="visually-hidden">
+    Coverage drops out from 7:45 to 10:45 am and from 1:15 to 3:15 pm. Records queue on the device
+    during both gaps, up to eight at once, and send within half an hour of the signal returning.
+  </p>
+</Specimen>
+
+<style>
+  .chart {
+    --step: 9px;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .name {
+    color: var(--muted);
+  }
+  .queue,
+  .signal {
+    display: grid;
+    grid-template-columns: repeat(48, 1fr);
+    justify-items: start;
+  }
+  .queue {
+    align-items: end;
+    height: calc(9 * var(--step));
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .queue i {
+    width: min(70%, 9px);
+    height: calc(var(--n) * var(--step));
+    background: repeating-linear-gradient(0deg, transparent 0 2px, var(--data-3) 2px var(--step));
+    transform-origin: bottom;
+  }
+  .queue .sending {
+    background: repeating-linear-gradient(0deg, transparent 0 2px, var(--data-1) 2px var(--step));
+  }
+  .signal {
+    align-items: center;
+    height: 1.1rem;
+  }
+  .on {
+    width: 3px;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--data-2);
+  }
+  .off {
+    width: min(100%, 8px);
+    aspect-ratio: 1;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+  }
+  .axis {
+    position: relative;
+    height: 1.4em;
+    color: var(--muted);
+  }
+  .axis span {
+    position: absolute;
+    left: calc(var(--at) / 48 * 100%);
+  }
+  .held {
+    color: var(--data-3);
+  }
+  .sent {
+    color: var(--data-1);
+  }
+  .none {
+    color: var(--line-strong);
+  }
+  @container (min-width: 44rem) {
+    .chart {
+      --step: 14px;
+    }
+    .signal {
+      height: 1.5rem;
+    }
+  }
+  [data-state] .queue i {
+    animation: specimen-grow 380ms var(--ease-out) calc(var(--i) * 32ms) both var(--play, running);
+  }
+  [data-state] .signal i {
+    animation: specimen-pop 260ms var(--ease-out) calc(var(--i) * 32ms) both var(--play, running);
+  }
+</style>

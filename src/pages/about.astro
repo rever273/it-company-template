@@ -1,0 +1,238 @@
+---
+import Base from '@/layouts/Base.astro';
+import RankBars from '@/components/charts/RankBars.astro';
+import SplitBar from '@/components/charts/SplitBar.astro';
+import Photo from '@/components/media/Photo.astro';
+import NextStep from '@/components/pages/NextStep.astro';
+import OfficeRoll from '@/components/pages/OfficeRoll.astro';
+import YearsRule from '@/components/pages/YearsRule.astro';
+import { companyStats, site } from '@/data/site';
+
+const habits = [
+  {
+    title: 'We start on site',
+    text: 'Two weeks of boots and questions before any code. Most briefs change in that time, and it is cheaper to change them then.',
+  },
+  {
+    title: 'You see it every fortnight',
+    text: 'Each release goes to the people who will use it. If a release is wrong, two weeks is the most it can cost.',
+  },
+  {
+    title: 'The builders stay on',
+    text: 'The engineers who wrote the system take the support calls. It makes them careful about what they leave behind.',
+  },
+  {
+    title: 'We use our own products',
+    text: 'Our finance and rosters run on Relay. When it has a bad day, so do we.',
+  },
+];
+---
+
+<Base
+  title="About"
+  description={`${site.name} is a fictional software company of ${companyStats.people} people in Sydney, Melbourne, Brisbane and Perth.`}
+  scene="terrain"
+>
+  <header class="opening" data-scene="terrain">
+    <div class="wrap">
+      <h1>
+        <span>Software people</span>{' '}
+        <span>who own</span>{' '}
+        <span>work boots</span>
+      </h1>
+      <p class="lede">
+        {site.name} started in {site.founded} with three engineers and one rule: go and watch the
+        work before you write anything. There are {companyStats.people} of us now, and the rule holds.
+      </p>
+    </div>
+    <div class="photo">
+      <Photo name="outback" alt="A red dirt track through low scrub in the outback" fx="glitter" ratio="21 / 8" sizes="95vw" priority />
+    </div>
+  </header>
+
+  <section class="section story" data-scene="terrain" data-scene-calm aria-labelledby="story">
+    <div class="wrap">
+      <h2 id="story">Fifteen years, one mark a month</h2>
+      <YearsRule />
+    </div>
+  </section>
+
+  <section class="section work" data-scene="streams" data-scene-calm aria-labelledby="habits">
+    <div class="wrap">
+      <div class="photo">
+        <Photo name="team" alt="Two people at a shared desk with laptops, a tablet and printed charts" fx="split" ratio="4 / 5" sizes="(min-width: 60rem) 40vw, 95vw" />
+      </div>
+      <div class="habits">
+        <h2 id="habits">How the team works</h2>
+        <dl>
+          {
+            habits.map((habit) => (
+              <div>
+                <dt>{habit.title}</dt>
+                <dd>{habit.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section offices" data-scene="australia" data-scene-calm aria-labelledby="offices">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="offices">Four cities, {companyStats.people} people</h2>
+        <p class="lede">
+          Every mark is one person. Perth starts two hours after the east coast in winter, so
+          someone is at a desk for eleven hours of each working day.
+        </p>
+      </div>
+      <OfficeRoll />
+    </div>
+  </section>
+
+  <section class="section sectors" data-scene="stack" data-scene-calm aria-labelledby="sectors">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="sectors">Who we work for, and where the hours go</h2>
+        <p>
+          Energy came first and is still the largest share. Just over a quarter of our time goes into
+          products we own, which keeps us honest about what it takes to run one.
+        </p>
+      </div>
+      <div class="rank panel">
+        <RankBars label="Revenue by sector" items={companyStats.sectors} />
+      </div>
+      <div class="split panel">
+        <SplitBar label="Engineering time" items={companyStats.split} />
+      </div>
+      <div class="photo">
+        <Photo name="office" alt="A timber-clad atrium with stairs and glazed offices" fx="scan" ratio="2 / 1" sizes="(min-width: 60rem) 58vw, 95vw" />
+      </div>
+    </div>
+  </section>
+
+  <NextStep
+    heading="Come and see how we work"
+    text="Visit any of the four offices, or ask us to come to you. The first visit to your site costs nothing."
+  />
+</Base>
+
+<style>
+  .opening .wrap {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: clamp(4rem, 2rem + 8vw, 9rem) clamp(3rem, 2rem + 4vw, 6rem);
+  }
+  /* Fixed line breaks, so the late font swap cannot reflow the page. */
+  h1 {
+    font-size: min(var(--step-4), 9.2vw);
+    font-stretch: 122%;
+  }
+  h1 span {
+    display: block;
+  }
+  .photo {
+    overflow: hidden;
+  }
+  .story h2 {
+    margin-bottom: var(--space-5);
+  }
+
+  /* Sections further down are laid out as they come near. */
+  .work,
+  .offices,
+  .sectors {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 72rem;
+  }
+  .work {
+    background: var(--surface-2);
+  }
+  .work .wrap,
+  .sectors .wrap,
+  .head {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .work h2 {
+    margin-bottom: var(--space-4);
+  }
+  .habits dl > div {
+    display: grid;
+    gap: 0.4rem 2rem;
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--line-strong);
+  }
+  .habits dt {
+    font-size: var(--step-1);
+    font-weight: 600;
+    font-stretch: 108%;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .habits dd {
+    color: var(--muted);
+  }
+
+  .head {
+    margin-bottom: var(--space-4);
+  }
+  .sectors .wrap > * {
+    min-width: 0;
+  }
+  .panel {
+    padding: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
+  }
+
+  @media (min-width: 60rem) {
+    h1 span:not(:first-child) {
+      display: inline;
+    }
+    .opening .lede {
+      justify-self: end;
+      width: 42%;
+    }
+    .offices .head {
+      grid-template-columns: 7fr 5fr;
+      align-items: end;
+    }
+    .work,
+    .offices,
+    .sectors {
+      contain-intrinsic-height: auto 46rem;
+    }
+    .work .wrap {
+      grid-template-columns: 5fr 7fr;
+      gap: clamp(3rem, 6vw, 7rem);
+    }
+    .work .photo {
+      position: sticky;
+      top: calc(var(--header-h) + 1.5rem);
+      align-self: start;
+      margin-left: calc(var(--gutter) * -1);
+    }
+    .habits dl > div {
+      grid-template-columns: 2fr 3fr;
+      padding-block: var(--space-4);
+    }
+    .sectors .wrap {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--space-3);
+    }
+    .sectors .head {
+      grid-column: 1 / 6;
+      align-content: start;
+    }
+    .sectors .rank {
+      grid-column: 6 / -1;
+    }
+    .sectors .split {
+      grid-column: 1 / 6;
+    }
+    .sectors .photo {
+      grid-column: 6 / -1;
+      margin-right: calc(var(--gutter) * -1);
+    }
+  }
+</style>

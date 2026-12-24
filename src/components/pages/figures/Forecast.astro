@@ -1,0 +1,143 @@
+---
+import Specimen from './Specimen.astro';
+
+/** Monthly volume in thousand tonnes, then six months of forecast ranges. */
+const actual = [41, 44, 39, 47, 52, 49, 55, 58, 54, 61, 60, 66];
+const forecast = [
+  [64, 71],
+  [63, 74],
+  [66, 80],
+  [68, 85],
+  [67, 88],
+  [70, 94],
+];
+const top = 100;
+const width = actual.length + forecast.length;
+const x = (i: number) => ((i + 0.5) / width) * 100;
+const line = actual.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)} ${top - v}`).join('');
+---
+
+<Specimen title="Freight volume, thousand tonnes a month">
+  <div class="plot" aria-hidden="true">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      {[25, 50, 75].map((v) => <path class="grid" d={`M0 ${top - v}H100`} />)}
+      <path class="line" d={line}></path>
+    </svg>
+    {[25, 50, 75].map((v) => <span class="tick num" style={`bottom:${v}%`}>{v}</span>)}
+    {
+      forecast.map(([low = 0, high = 0], i) => (
+        <i class="range" style={`left:${x(actual.length + i)}%;bottom:${low}%;height:${high - low}%;--i:${i}`} />
+      ))
+    }
+    <i class="now" style={`left:${x(actual.length - 1)}%;bottom:${actual.at(-1)}%`}></i>
+    <span class="last num" style={`left:${x(actual.length - 1)}%;bottom:${actual.at(-1)}%`}>66</span>
+    <span class="end num" style="bottom:94%">94</span>
+    <span class="end num low" style="bottom:70%">70</span>
+  </div>
+  <div class="axis" aria-hidden="true"><span>Last July</span><span>June</span><span>December</span></div>
+  <ul class="key">
+    <li><i class="stroke" aria-hidden="true"></i>measured</li>
+    <li><i class="bit fc" aria-hidden="true"></i>likely range</li>
+  </ul>
+  <p class="visually-hidden">
+    Volume grew from 41 to 66 thousand tonnes a month over the past year. The forecast for December
+    is between 70 and 94.
+  </p>
+</Specimen>
+
+<style>
+  .plot {
+    position: relative;
+    height: clamp(12rem, 46cqi, 19rem);
+    margin-right: 1.75rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+  .grid {
+    stroke: var(--line);
+  }
+  .line {
+    stroke: var(--data-2);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .plot span {
+    position: absolute;
+  }
+  .tick {
+    left: 0;
+    color: var(--muted);
+  }
+  .range {
+    position: absolute;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--data-1);
+    transform-origin: bottom;
+  }
+  .now {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: 0 0 -6px -6px;
+    border: 2.5px solid var(--data-2);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  .last {
+    padding-bottom: 0.7rem;
+    font-size: 1.15em;
+    font-weight: 650;
+    translate: -50% 0;
+  }
+  .end {
+    left: calc(100% + 0.25rem);
+    font-size: 1.15em;
+    font-weight: 650;
+    line-height: 1;
+    translate: 0 60%;
+  }
+  .low {
+    translate: 0 40%;
+  }
+  .axis {
+    display: grid;
+    grid-template-columns: 11.5fr 5fr auto;
+    margin: 0.4rem 1.75rem 0 0;
+    color: var(--muted);
+  }
+  .stroke {
+    width: 1.25rem;
+    height: 2.5px;
+    background: var(--data-2);
+  }
+  .fc {
+    color: var(--data-1);
+  }
+  @keyframes forecast-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  [data-state] svg {
+    animation: forecast-draw 1200ms var(--ease-in-out) both var(--play, running);
+  }
+  [data-state] .now {
+    animation: specimen-pop 380ms var(--ease-out) 1050ms both var(--play, running);
+  }
+  [data-state] .range {
+    animation: specimen-grow 520ms var(--ease-out) calc(1150ms + var(--i) * 90ms) both var(--play, running);
+  }
+</style>

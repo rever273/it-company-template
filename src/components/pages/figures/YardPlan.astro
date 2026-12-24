@@ -1,0 +1,122 @@
+---
+import Specimen from './Specimen.astro';
+
+/**
+ * A yard block with three vessels' boxes, stacked in order of departure.
+ * Boxes are drawn once and slide by whole columns when the order changes.
+ */
+const rows = 6;
+const vessels = [
+  { name: 'Karri', first: 0, columns: 6 },
+  { name: 'Banksia', first: 6, columns: 7, late: 5 },
+  { name: 'Wattle', first: 13, columns: 5, early: -7 },
+];
+const columns = vessels.reduce((sum, vessel) => sum + vessel.columns, 0);
+const boxes = vessels.flatMap((vessel, v) =>
+  Array.from({ length: vessel.columns * rows }, (_, i) => ({
+    vessel: v,
+    column: vessel.first + Math.floor(i / rows),
+    row: i % rows,
+    shift: vessel.late ?? vessel.early ?? 0,
+  })),
+);
+---
+
+<Specimen title="Banksia is running five hours late. What moves?" >
+  <fieldset>
+    <legend class="visually-hidden">Yard plan</legend>
+    <label><input type="radio" name="yard" value="before" />Before the call</label>
+    <label><input type="radio" name="yard" value="after" checked />Nine seconds later</label>
+  </fieldset>
+  <div class="yard" style={`--columns:${columns};--rows:${rows}`} aria-hidden="true">
+    {
+      boxes.map((box) => (
+        <i
+          class={`v${box.vessel}`}
+          style={`--c:${box.column};--r:${box.row};--shift:${box.shift}`}
+        />
+      ))
+    }
+  </div>
+  <div class="gate" aria-hidden="true"><span>Quay side, loads first</span><span>Loads last</span></div>
+  <ul class="key">
+    <li><i class="sample v0" aria-hidden="true"></i>Karri, on time</li>
+    <li><i class="sample v1" aria-hidden="true"></i>Banksia, late</li>
+    <li><i class="sample v2" aria-hidden="true"></i>Wattle, moved up</li>
+  </ul>
+  <p class="visually-hidden">
+    Before the call, the boxes stand in the order Karri, Banksia, Wattle. After replanning, Wattle’s
+    boxes move ahead of Banksia’s and Karri’s stay where they are.
+  </p>
+</Specimen>
+
+<style>
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: var(--space-3);
+    padding: 0;
+    border: 0;
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-size: var(--step-0);
+    cursor: pointer;
+  }
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--accent-ink);
+  }
+  .yard {
+    position: relative;
+    aspect-ratio: calc(var(--columns) * 1.15) / var(--rows);
+    border-block: 1px solid var(--line-strong);
+  }
+  .yard i {
+    position: absolute;
+    left: calc(var(--c) / var(--columns) * 100%);
+    top: calc(var(--r) / var(--rows) * 100%);
+    width: calc(100% / var(--columns));
+    height: calc(100% / var(--rows));
+    transition: transform 1100ms var(--ease-in-out) calc(var(--r) * 45ms + var(--c) * 22ms);
+  }
+  .yard:has(i) i {
+    transform: translateX(calc(var(--shift) * 100%));
+  }
+  [data-state='ready'] .yard i,
+  .specimen:has(input[value='before']:checked) .yard i {
+    transform: none;
+  }
+  .yard i::before,
+  .sample::before {
+    content: '';
+    position: absolute;
+    inset: 16% 12%;
+    border-radius: 1px;
+  }
+  .v0::before {
+    background: var(--data-2);
+  }
+  .v1::before {
+    border: 2px solid var(--data-3);
+  }
+  .v2::before {
+    background: var(--data-1);
+  }
+  .sample {
+    position: relative;
+    width: 1.5rem;
+    height: 1.25rem;
+  }
+  .gate {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.4rem;
+    color: var(--muted);
+  }
+</style>

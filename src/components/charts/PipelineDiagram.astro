@@ -1,0 +1,222 @@
+---
+import './charts.css';
+import { offsetAt, pulseAt } from './flow';
+
+interface Stage {
+  title: string;
+  text: string;
+  /** Position on the wide drawing, 1200 by 300. */
+  x: number;
+  y: number;
+  /** Distance travelled when a bit reaches the gate, wide and tall. */
+  at: number;
+  tall: number;
+}
+
+// Tests and security run side by side; both must pass before staging.
+const stages: Stage[] = [
+  { title: 'Commit', text: 'Small changes, merged every day.', x: 20, y: 150, at: 20, tall: 14 },
+  { title: 'Review', text: 'A second engineer reads every line.', x: 215, y: 150, at: 215, tall: 110 },
+  { title: 'Tests', text: 'Unit, contract and browser suites.', x: 500, y: 70, at: 533, tall: 212 },
+  { title: 'Security', text: 'Code, dependencies and secrets.', x: 500, y: 230, at: 533, tall: 308 },
+  { title: 'Staging', text: 'Full rehearsal on a copy of production.', x: 815, y: 150, at: 880, tall: 410 },
+  { title: 'Release', text: 'One region first, then the rest.', x: 1010, y: 150, at: 1075, tall: 506 },
+];
+
+interface Track {
+  d: string;
+  from: number;
+  live?: boolean;
+}
+const wide: Track[] = [
+  { d: 'M0 150H380', from: 0 },
+  { d: 'M380 150C435 150 435 70 490 70H690C745 70 745 150 800 150', from: 380 },
+  { d: 'M380 150C435 150 435 230 490 230H690C745 230 745 150 800 150', from: 380 },
+  { d: 'M800 150H1010', from: 865 },
+  { d: 'M1010 150H1200', from: 1075, live: true },
+];
+const tall: Track[] = [
+  { d: 'M32 0V146', from: 0 },
+  { d: 'M32 146C32 170 12 166 12 190V326C12 350 32 346 32 370', from: 146 },
+  { d: 'M32 146C32 170 52 166 52 190V326C52 350 32 346 32 370', from: 146 },
+  { d: 'M32 370V494', from: 382 },
+  { d: 'M32 494V576', from: 506, live: true },
+];
+const drawings = [
+  { kind: 'wide', box: '0 0 1200 300', tracks: wide },
+  { kind: 'tall', box: '0 0 64 576', tracks: tall },
+];
+---
+
+<figure class="fig" data-loop>
+  <figcaption>
+    From commit to production
+    <span class="sub">Tests and security run in parallel, and both must pass</span>
+  </figcaption>
+  <div class="pipeline">
+    {
+      drawings.map(({ kind, box, tracks }) => (
+        <svg class={kind} viewBox={box} aria-hidden="true">
+          {tracks.map(({ d, from, live }) => (
+            <g style={`--o:${offsetAt(from)}`} class:list={{ live }}>
+              <path class="rail" d={d} />
+              <path class="flow ones" d={d} />
+              <path class="flow zeros" d={d} />
+              <path class="flow holes" d={d} />
+            </g>
+          ))}
+        </svg>
+      ))
+    }
+    <ol role="list">
+      {
+        stages.map(({ title, text, x, y, at, tall }, i) => (
+          <li
+            class:list={{ above: y < 150, below: y > 150, out: i === stages.length - 1 }}
+            style={`--left:${(x / 12).toFixed(2)}%;--top:${(y / 3).toFixed(2)}%;--pulse:${pulseAt(at)};--pulse-tall:${pulseAt(tall)}`}
+          >
+            <i class="gate" aria-hidden="true" />
+            <div>
+              <strong>{title}</strong>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .pipeline {
+    position: relative;
+  }
+  svg {
+    overflow: visible;
+  }
+  g {
+    --ink: var(--data-2);
+  }
+  .live {
+    --ink: var(--data-1);
+  }
+  strong {
+    display: block;
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 100%;
+    line-height: 1.15;
+  }
+  p {
+    margin-top: 0.2rem;
+    font-stretch: 88%;
+    color: var(--muted);
+  }
+  .gate {
+    position: absolute;
+    background: var(--text);
+    animation: pulse 4.5s var(--pulse) var(--ease-out) infinite;
+  }
+  .out .gate {
+    background: var(--data-1);
+  }
+
+  /* Phones: a vertical line, one fixed row per stage. */
+  .wide {
+    display: none;
+  }
+  .tall {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 576px;
+  }
+  li {
+    position: relative;
+    height: 96px;
+    padding-left: 5.25rem;
+  }
+  .gate {
+    top: 12px;
+    left: 17px;
+    width: 30px;
+    height: 4px;
+    animation-delay: var(--pulse-tall);
+  }
+  .above .gate {
+    left: 0;
+    width: 24px;
+  }
+  .below .gate {
+    left: 40px;
+    width: 24px;
+  }
+  @keyframes pulse {
+    0%,
+    14%,
+    100% {
+      transform: none;
+    }
+    3% {
+      transform: scale(1.35, 1.2);
+    }
+  }
+
+  @container (min-width: 30rem) and (max-width: 49.99rem) {
+    li > div {
+      display: grid;
+      grid-template-columns: 9rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  @container (min-width: 50rem) {
+    .pipeline {
+      --pad: max(0.5rem, 6.5rem - 7cqw);
+      padding-block: var(--pad);
+    }
+    ol {
+      position: absolute;
+      inset: var(--pad) 0;
+    }
+    .tall {
+      display: none;
+    }
+    .wide {
+      display: block;
+      width: 100%;
+    }
+    li {
+      position: absolute;
+      left: var(--left);
+      top: var(--top);
+      width: 15%;
+      height: 0;
+      padding: 0;
+    }
+    .gate,
+    .above .gate,
+    .below .gate {
+      top: -20px;
+      left: -2px;
+      width: 4px;
+      height: 40px;
+      animation-delay: var(--pulse);
+    }
+    li > div {
+      position: absolute;
+      top: 1.9rem;
+      left: -2px;
+      right: 0;
+    }
+    .above > div {
+      top: auto;
+      bottom: 1.9rem;
+    }
+  }
+</style>

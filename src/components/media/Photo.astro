@@ -1,0 +1,301 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image, Picture } from 'astro:assets';
+import type { PhotoKey } from '@/data/site';
+import construction from '@/assets/photos/construction.jpg';
+import grid from '@/assets/photos/grid.jpg';
+import office from '@/assets/photos/office.jpg';
+import outback from '@/assets/photos/outback.jpg';
+import port from '@/assets/photos/port.jpg';
+import sydney from '@/assets/photos/sydney.jpg';
+import team from '@/assets/photos/team.jpg';
+import warehouse from '@/assets/photos/warehouse.jpg';
+
+interface Props {
+  name: PhotoKey;
+  alt: string;
+  /** Visual treatment. */
+  fx?: 'glitter' | 'scan' | 'split' | 'none';
+  /** CSS aspect-ratio of the frame. */
+  ratio?: string;
+  sizes?: string;
+  priority?: boolean;
+  class?: string;
+}
+
+const photos: Record<PhotoKey, ImageMetadata> = {
+  construction,
+  grid,
+  office,
+  outback,
+  port,
+  sydney,
+  team,
+  warehouse,
+};
+
+// Maps of each photo's fine highlights, the only places where `glitter` may flash.
+const glints = import.meta.glob<{ default: ImageMetadata }>('../../assets/photos/glints/*.webp', {
+  eager: true,
+});
+
+const {
+  name,
+  alt,
+  fx = 'none',
+  ratio = '3 / 2',
+  sizes = '100vw',
+  priority = false,
+  class: className,
+} = Astro.props;
+
+const src = photos[name];
+
+// Crop to the frame at build time, so no hidden pixels are downloaded.
+const [ratioW = 3, ratioH = 1] = ratio.split('/').map(Number);
+const aspect = ratioW / ratioH;
+const width = Math.min(src.width, Math.floor(src.height * aspect));
+const height = Math.round(width / aspect);
+const widths = [...[480, 720, 960, 1280, 1600].filter((w) => w < width), width];
+
+const image = {
+  src,
+  width,
+  height,
+  widths,
+  sizes,
+  fit: 'cover' as const,
+  formats: ['avif' as const],
+  fallbackFormat: 'webp' as const,
+  quality: 62,
+  decoding: 'async' as const,
+  loading: priority ? ('eager' as const) : ('lazy' as const),
+  fetchpriority: priority ? ('high' as const) : ('auto' as const),
+};
+
+const glint = fx === 'glitter' ? glints[`../../assets/photos/glints/${name}.webp`]?.default : undefined;
+
+// Vertical offset of each strip before it slides into register, in per cent.
+const strips = [-9, 6, -4, 11, -7, 5];
+---
+
+<div
+  class:list={['photo', `photo--${fx}`, className]}
+  style={`--ratio: ${ratio}`}
+  data-photo={fx}
+>
+  <div class="plate">
+    {
+      fx === 'split' ? (
+        strips.map((offset, i) => (
+          <div class="strip" style={`--i: ${i}; --d: ${offset}`}>
+            <Picture {...image} alt={i === 0 ? alt : ''} />
+          </div>
+        ))
+      ) : (
+        <Picture {...image} alt={alt} />
+      )
+    }
+    {fx === 'scan' && <canvas class="bits" aria-hidden="true" hidden />}
+  </div>
+  {
+    glint && (
+      <div class="facets" aria-hidden="true">
+        <Image
+          src={glint}
+          alt=""
+          width={Math.min(glint.width, Math.floor(glint.height * aspect))}
+          height={Math.min(glint.height, Math.floor(glint.width / aspect))}
+          fit="cover"
+          quality={30}
+        />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .photo {
+    --plate: saturate(0.62) contrast(1.14) brightness(0.84);
+    --shadow-tone: #123329;
+    --shadow-lift: 0.5;
+    --tone: #5d8a78;
+    --tone-mix: 0.44;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    aspect-ratio: var(--ratio);
+    background: var(--bg);
+    view-timeline: --photo block;
+  }
+  :global(html[data-theme='light']) .photo {
+    --plate: saturate(0.6) contrast(0.98) brightness(1.08);
+    --shadow-tone: #2b5445;
+    --shadow-lift: 0.5;
+    --tone-mix: 0.44;
+  }
+
+  /* Grade: lift the shadows to eucalypt green, then pull every hue towards it. */
+  .photo::before,
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .photo::before {
+    background: var(--shadow-tone);
+    mix-blend-mode: screen;
+    opacity: var(--shadow-lift);
+  }
+  .photo::after {
+    background: var(--tone);
+    mix-blend-mode: color;
+    opacity: var(--tone-mix);
+  }
+
+  .plate,
+  .plate :global(picture),
+  .plate :global(img),
+  .strip {
+    width: 100%;
+    height: 100%;
+  }
+  .plate {
+    position: relative;
+    filter: var(--plate);
+  }
+  .plate :global(picture) {
+    display: block;
+  }
+  .plate :global(img) {
+    object-fit: cover;
+  }
+
+  .bits {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :global(html[data-motion='off']) .bits,
+  .bits[hidden] {
+    display: none;
+  }
+
+  /*
+   * The strips are fixed windows and the photo moves inside them, enlarged just
+   * enough to leave no gap. Neighbours overlap by a hair to hide the seam at rest.
+   */
+  .strip {
+    --w: calc(100% / 6);
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - (var(--i) + 1) * var(--w) - 0.6px) 0 calc(var(--i) * var(--w)));
+  }
+
+  /*
+   * Light on metal. The glint map holds the photo's own fine highlights. A band
+   * of light with coarse grain in it slides over the map, so single points flash
+   * and go out as the band moves. Black leaves the photo as it is.
+   */
+  .facets {
+    --grain: url('./facets.png');
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: none;
+    overflow: clip;
+    pointer-events: none;
+    background: #000;
+    mix-blend-mode: color-dodge;
+    content-visibility: auto;
+  }
+  :global(html[data-theme='light']) .facets {
+    opacity: 0.75;
+  }
+  .facets :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .facets::after {
+    content: '';
+    position: absolute;
+    inset: -45%;
+    background:
+      linear-gradient(112deg, #000 28%, transparent 43%, transparent 57%, #000 72%),
+      var(--grain) 0 0 / 460px,
+      var(--grain) 40px 90px / 330px,
+      #4a4a4a;
+    mix-blend-mode: multiply;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='off'])) .facets {
+      display: block;
+    }
+    .facets::after {
+      translate: calc(var(--px, 0) * 24%) calc(var(--py, 0) * 12%);
+      transition: translate 700ms var(--ease-out);
+    }
+
+    @supports (animation-timeline: view()) {
+      :global(html:not([data-motion='off'])) .facets::after {
+        animation: photo-sweep linear both;
+        animation-timeline: --photo;
+      }
+      :global(html:not([data-motion='off'])) .strip :global(picture) {
+        animation: register var(--ease-in-out) backwards;
+        animation-timeline: --photo;
+        animation-range: entry 15% cover 48%;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .strip :global(picture) {
+        transition:
+          scale 600ms var(--ease-out),
+          translate 600ms var(--ease-out);
+      }
+      :global(html:not([data-motion='off'])) .photo--split:hover .strip :global(picture) {
+        translate: 0 calc(var(--d) * 0.16%);
+        scale: 1.05;
+      }
+    }
+  }
+
+  @keyframes photo-sweep {
+    from {
+      transform: translate3d(-26%, -8%, 0);
+    }
+    to {
+      transform: translate3d(26%, 8%, 0);
+    }
+  }
+  @keyframes register {
+    from {
+      transform: translate3d(0, calc(var(--d) * 1%), 0) scale(1.24);
+    }
+  }
+
+  @media print {
+    .bits,
+    .facets {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { initPhotos } from './photo';
+
+  let page: AbortController | undefined;
+  document.addEventListener('astro:page-load', () => {
+    page?.abort();
+    page = new AbortController();
+    initPhotos(page.signal);
+  });
+  document.addEventListener('astro:before-swap', () => page?.abort());
+</script>

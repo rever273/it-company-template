@@ -1,0 +1,186 @@
+---
+import './charts.css';
+import CountUp from './CountUp.astro';
+
+interface Props {
+  /** Uptime over the last 365 days, in per cent. */
+  value: number;
+  label: string;
+}
+
+const { value, label } = Astro.props;
+const DAYS = 365;
+const R = 178;
+
+// Total downtime follows from the figure. The three days it fell on are sample data.
+const minutes = Math.round((1 - value / 100) * DAYS * 24 * 60);
+const first = Math.round(minutes * 0.5);
+const second = Math.round(minutes * 0.31);
+const incidents = [
+  { day: 71, minutes: first },
+  { day: 208, minutes: second },
+  { day: 297, minutes: minutes - first - second },
+].filter((incident) => incident.minutes > 0);
+
+const point = (day: number, radius: number) => {
+  const angle = (day / DAYS) * Math.PI * 2;
+  return `${(200 + Math.sin(angle) * radius).toFixed(2)} ${(200 - Math.cos(angle) * radius).toFixed(2)}`;
+};
+// One arc of dashes between incidents, one dash per day. Each arc stops inside
+// its last gap: a dash cut to zero length at the end renders as a blot.
+const edges = [0, ...incidents.map(({ day }) => day), DAYS + 1];
+const arcs = edges.slice(1).map((end, i) => {
+  const from = edges[i]!;
+  const to = end - 1.25;
+  const days = to - from;
+  return {
+    days,
+    d: `M${point(from, R)}A${R} ${R} 0 ${days > DAYS / 2 ? 1 : 0} 1 ${point(to, R)}`,
+  };
+});
+const duration = (n: number) => `${n.toLocaleString('en-AU')}\u00a0min`;
+const decimals = (String(value).split('.')[1] ?? '').length;
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    {label}
+    <span class="sub">Each mark is one of the last {DAYS} days</span>
+  </figcaption>
+  <div class="layout">
+    <div class="ring">
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        <g class="days">
+          {arcs.map(({ days, d }) => <path d={d} pathLength={days} />)}
+        </g>
+        {
+          incidents.map(({ day }, i) => {
+            const [cx, cy] = point(day - 0.5, R - 22).split(' ');
+            return <circle class="down" style={`--i:${i}`} cx={cx} cy={cy} r="6" />;
+          })
+        }
+      </svg>
+      <p class="value"><CountUp value={value} decimals={decimals} suffix="%" /></p>
+    </div>
+    <div class="log">
+      {
+        incidents.length ? (
+          <>
+            <p>
+              {incidents.length} days had an interruption, {duration(minutes)} in total.
+            </p>
+            <ul role="list">
+              {incidents.map((incident) => (
+                <li>
+                  <i aria-hidden="true" />
+                  <b>{duration(incident.minutes)}</b>{' '}
+                  <span class="tag">{DAYS - incident.day} days ago</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>No interruptions.</p>
+        )
+      }
+    </div>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .layout {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .ring {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    max-width: 25rem;
+    min-width: 0;
+  }
+  .ring > * {
+    grid-area: 1 / 1;
+  }
+  svg {
+    width: 100%;
+  }
+  path {
+    fill: none;
+    stroke: var(--data-2);
+    stroke-width: 24;
+    stroke-dasharray: 0.5 0.5;
+  }
+  .down {
+    fill: none;
+    stroke: var(--data-3);
+    stroke-width: 3.5;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .value {
+    font-size: clamp(2.25rem, 15cqw, 4.25rem);
+    font-weight: 640;
+    font-stretch: 78%;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .log p {
+    max-width: 26ch;
+  }
+  ul {
+    margin-top: 0.75rem;
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding-block: 0.4rem;
+    border-top: 1px solid var(--line);
+    max-width: 18rem;
+  }
+  li i {
+    align-self: center;
+    width: 11px;
+    height: 11px;
+    border: 2.5px solid var(--data-3);
+    border-radius: 50%;
+  }
+  b {
+    font-weight: 620;
+    font-stretch: 85%;
+  }
+  li .tag {
+    margin-left: auto;
+  }
+  @container (min-width: 36rem) {
+    .layout {
+      grid-template-columns: minmax(0, 25rem) minmax(12rem, 1fr);
+      gap: 2.5rem;
+      align-items: end;
+    }
+  }
+
+  [data-play] svg {
+    mask: conic-gradient(#000 var(--sweep), transparent 0);
+    animation: uptime-sweep 1.6s var(--ease-in-out) both;
+  }
+  [data-play] .down {
+    animation: down 0.5s calc(1.1s + var(--i) * 140ms) var(--ease-out) both;
+  }
+  @keyframes uptime-sweep {
+    from {
+      --sweep: 0deg;
+    }
+  }
+  @keyframes down {
+    from {
+      transform: scale(0);
+    }
+  }
+</style>

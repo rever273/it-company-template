@@ -1,0 +1,214 @@
+---
+import './charts.css';
+import { offsetAt } from './flow';
+
+const sources = [
+  { title: 'Field devices', items: ['Tablets', 'Sensors', 'Vehicles'] },
+  { title: 'Office systems', items: ['Finance', 'Payroll', 'Assets'] },
+  { title: 'Partners', items: ['Carriers', 'Suppliers', 'Regulators'] },
+];
+
+// Two lanes per source: records travel in, instructions travel back.
+const wide = sources.map((_, i) => {
+  const y = 55 + i * 110;
+  const port = 165 + (i - 1) * 56;
+  const lane = (d: number) => `C300 ${y + d} 340 ${port + d} 640 ${port + d}`;
+  return { into: `M0 ${y - 11}${lane(-11)}`, back: `M640 ${port + 11}C340 ${port + 11} 300 ${y + 11} 0 ${y + 11}` };
+});
+const down = (width: number) => sources.map((_, i) => {
+  const x = (width * (2 * i + 1)) / 6;
+  const port = width / 2 + (i - 1) * width * 0.27;
+  return {
+    into: `M${x - 9} 0C${x - 9} 60 ${port - 9} 50 ${port - 9} 110`,
+    back: `M${port + 9} 110C${port + 9} 50 ${x + 9} 60 ${x + 9} 0`,
+  };
+});
+const drawings = [
+  { kind: 'wide', box: '0 0 640 330', lanes: wide },
+  { kind: 'middle', box: '0 0 640 110', lanes: down(640) },
+  { kind: 'tall', box: '0 0 300 110', lanes: down(300) },
+];
+---
+
+<figure class="fig" data-loop>
+  <figcaption>
+    One platform between every system
+    <span class="sub keys">
+      <span><i class="one" aria-hidden="true"></i>Records in</span>{' '}
+      <span><i class="zero" aria-hidden="true"></i>Instructions back</span>
+    </span>
+  </figcaption>
+  <div class="system">
+    <ul role="list">
+      {
+        sources.map(({ title, items }) => (
+          <li>
+            <strong>{title}</strong>{' '}
+            <span class="items">{items.map((item, i) => <span>{item}{i < items.length - 1 && <span class="comma">, </span>}</span>)}</span>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      drawings.map(({ kind, box, lanes }) => (
+        <svg class={kind} viewBox={box} aria-hidden="true">
+          {lanes.map(({ into, back }, i) => (
+            <>
+              <g class="into" style={`--o:${offsetAt(i * 70)}`}>
+                <path class="rail" d={into} />
+                <path class="flow ones" d={into} />
+              </g>
+              <g class="back" style={`--o:${offsetAt(i * 50 + 20)}`}>
+                <path class="rail" d={back} />
+                <path class="flow zeros" d={back} />
+                <path class="flow holes" d={back} />
+              </g>
+            </>
+          ))}
+        </svg>
+      ))
+    }
+    <div class="platform">
+      <strong>The platform</strong>
+      <p>Every message is checked, stored once and traceable end to end.</p>
+    </div>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.35rem;
+  }
+  .keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .one {
+    width: 3px;
+    height: 14px;
+    background: var(--data-2);
+  }
+  .zero {
+    width: 11px;
+    height: 11px;
+    border: 2.5px solid var(--data-1);
+    border-radius: 50%;
+  }
+  .into {
+    --ink: var(--data-2);
+  }
+  .back {
+    --ink: var(--data-1);
+  }
+  .back path {
+    stroke-dasharray: 0 102 0 78;
+  }
+  .back .rail {
+    stroke-dasharray: none;
+  }
+  svg {
+    width: 100%;
+  }
+  .system {
+    display: grid;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 0.75rem;
+    text-align: center;
+  }
+  li strong {
+    font-weight: 620;
+    font-stretch: 84%;
+  }
+  .items {
+    display: grid;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-stretch: 84%;
+    color: var(--muted);
+  }
+  .comma {
+    display: none;
+  }
+  .wide,
+  .middle {
+    display: none;
+  }
+  .platform {
+    padding: 1.25rem 1.35rem 1.4rem;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .platform strong {
+    font-size: var(--step-2);
+    font-weight: 640;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .platform p {
+    max-width: 30ch;
+    margin-top: 0.4rem;
+  }
+
+  @container (min-width: 30rem) {
+    .tall {
+      display: none;
+    }
+    .middle {
+      display: block;
+    }
+  }
+  @container (min-width: 48rem) {
+    .system {
+      grid-template-columns: max-content minmax(0, 1fr) clamp(13rem, 24cqw, 19rem);
+      gap: 0 1rem;
+    }
+    ul {
+      grid-template-columns: none;
+      grid-template-rows: repeat(3, 1fr);
+      margin: 0;
+      text-align: left;
+    }
+    li {
+      align-self: center;
+    }
+    li strong {
+      display: block;
+      font-size: var(--step-1);
+      font-stretch: 100%;
+      line-height: 1.2;
+    }
+    .items {
+      display: block;
+      font-size: var(--step--1);
+    }
+    .comma {
+      display: inline;
+    }
+    .middle {
+      display: none;
+    }
+    .wide {
+      display: block;
+    }
+    .platform {
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      margin-left: -1rem;
+      padding: 1.5rem;
+    }
+  }
+</style>

@@ -1,0 +1,59 @@
+---
+import { site } from '@/data/site';
+import { url } from '@/lib/url';
+
+interface Props {
+  heading: string;
+  text: string;
+}
+const { heading, text } = Astro.props;
+---
+
+<section class="section next" data-scene="ring" data-scene-calm aria-labelledby="next-step">
+  <div class="wrap">
+    <h2 id="next-step" data-reveal>{heading}</h2>
+    <div class="side">
+      <p>{text}</p>
+      <div class="actions">
+        <a class="btn" href={url('/contact/')}>Start a project</a>
+        <a class="phone num" href={site.phone.href}>{site.phone.label}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .next {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 13rem;
+    border-top: 1px solid var(--line);
+  }
+  .wrap {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .side {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.75rem;
+  }
+  .phone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    font-weight: 600;
+  }
+  @media (min-width: 60rem) {
+    .wrap {
+      grid-template-columns: 7fr 4fr;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-5);
+    }
+  }
+</style>

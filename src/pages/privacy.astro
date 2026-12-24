@@ -1,0 +1,102 @@
+---
+import Base from '@/layouts/Base.astro';
+import { site } from '@/data/site';
+import { url } from '@/lib/url';
+---
+
+<Base
+  title="Privacy"
+  description="This site sets no cookies and runs no analytics. It keeps two display preferences in your browser."
+  scene="terrain"
+>
+  <article class="wrap" data-scene="terrain" data-scene-calm>
+    <h1>We keep almost nothing</h1>
+    <div class="panel">
+      <section>
+        <h2>No cookies, no analytics</h2>
+        <p>
+          The site sets no cookies and has no analytics, advertising or tracking scripts. Fonts, images and code all
+          come from the same address as the pages.
+        </p>
+      </section>
+      <section>
+        <h2>Two settings stay in your browser</h2>
+        <p>
+          If you use the theme or motion switch, your choice is saved in local storage under the names{' '}
+          <code>theme</code> and <code>motion</code>. It never leaves your device. Clearing the site data in your
+          browser removes it.
+        </p>
+      </section>
+      <section>
+        <h2>The contact form sends nothing</h2>
+        <p>
+          The form on the <a href={url('/contact/')}>contact page</a> is a demonstration. It checks your entries in the
+          browser and discards them when you leave the page.
+        </p>
+      </section>
+      <section>
+        <h2>Google Maps loads when you ask</h2>
+        <p>
+          The map you see first is a drawing. Pressing “Open Google Maps” loads the real one from Google, which then
+          receives your IP address and may set its own cookies under{' '}
+          <a href="https://policies.google.com/privacy" rel="noopener">Google’s privacy policy</a>.
+        </p>
+      </section>
+      <section>
+        <h2>The hosting provider</h2>
+        <p>Whoever hosts this site may keep standard server logs, such as IP addresses and requested pages.</p>
+      </section>
+      <section>
+        <h2>The company is invented</h2>
+        <p>
+          {site.legalName} does not exist. If you reuse this template for a real business, replace this page with your
+          own policy.
+        </p>
+      </section>
+    </div>
+  </article>
+</Base>
+
+<style>
+  article {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: clamp(3rem, 1rem + 7vw, 8rem) var(--space-section);
+  }
+  h1 {
+    max-width: 9ch;
+    font-stretch: 122%;
+  }
+  .panel {
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  }
+  section {
+    display: grid;
+    gap: 0.75rem var(--space-4);
+    padding-block: var(--space-4);
+  }
+  section + section {
+    border-top: 1px solid var(--line);
+  }
+  h2 {
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+  section p {
+    color: var(--muted);
+  }
+  section a,
+  code {
+    color: var(--text);
+  }
+  code {
+    font-family: inherit;
+    font-weight: 620;
+    font-stretch: 85%;
+  }
+  @media (min-width: 54rem) {
+    section {
+      grid-template-columns: 2fr 3fr;
+    }
+  }
+</style>

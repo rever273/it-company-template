@@ -1,0 +1,66 @@
+---
+import './charts.css';
+
+interface Props {
+  label: string;
+  items: readonly { label: string; value: number }[];
+}
+
+const { label, items } = Astro.props;
+const ranked = [...items].sort((a, b) => b.value - a.value);
+const max = ranked[0]?.value ?? 1;
+const isShare = Math.round(items.reduce((sum, item) => sum + item.value, 0)) === 100;
+// One mark is one unit while the longest bar stays countable.
+const per = Math.max(1, Math.ceil(max / 50));
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    {label}
+    <span class="sub">Each mark is {per === 1 ? 'one' : per}{isShare ? ' per cent' : ''}</span>
+  </figcaption>
+  <ol role="list" style={`--max:${Math.round(max / per)}`}>
+    {
+      ranked.map(({ label, value }, i) => (
+        <li>
+          <span class="name">{label}</span>{' '}
+          <i class="ticks" style={`--v:${Math.round(value / per)};--i:${i}`} aria-hidden="true" />
+          <b>{value.toLocaleString('en-AU')}{isShare && '%'}</b>
+        </li>
+      ))
+    }
+  </ol>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  ol {
+    --pitch: clamp(3px, round(down, (100cqw - 10rem) / var(--max), 0.5px), 16px);
+  }
+  li {
+    --ink: var(--data-2);
+    display: grid;
+    grid-template-columns: 6.5rem auto 1fr;
+    align-items: center;
+    min-height: 2.75rem;
+    border-top: 1px solid var(--line);
+  }
+  li:first-child {
+    --ink: var(--data-1);
+  }
+  .name {
+    font-stretch: 90%;
+  }
+  .ticks {
+    height: 1.25rem;
+  }
+  b {
+    padding-left: 0.4rem;
+    font-size: 1.125rem;
+    font-weight: 620;
+    font-stretch: 80%;
+  }
+</style>

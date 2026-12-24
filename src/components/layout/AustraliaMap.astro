@@ -1,0 +1,311 @@
+---
+import { offices, site } from '@/data/site';
+import { coast, height, interior, project, width } from './australia';
+
+const places = offices.map((office) => {
+  const [x, y] = project(office.lon, office.lat);
+  return { ...office, id: office.city.toLowerCase(), x: Math.round(x), y: Math.round(y) };
+});
+const { dots, bits } = interior(places.map(({ x, y }) => [x, y]));
+
+// Pairs of offices, and how far the route between them bows inland.
+const links: [number, number, number][] = [
+  [0, 1, 0.3],
+  [0, 2, -0.24],
+  [0, 3, 0.22],
+  [1, 3, 0.2],
+  [2, 3, 0.24],
+];
+const routes = links.map(([from, to, bow]) => {
+  const [a, b] = [places[from]!, places[to]!];
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  return `M${a.x} ${a.y}Q${Math.round(a.x + dx / 2 - dy * bow)} ${Math.round(a.y + dy / 2 + dx * bow)} ${b.x} ${b.y}`;
+});
+
+// The whole country has to fit, so a narrow frame starts one zoom step further out.
+const embed = (zoom: string) => {
+  const address = new URL(site.mapEmbed);
+  address.searchParams.set('z', zoom);
+  address.searchParams.set('hl', 'en');
+  return address.href;
+};
+---
+
+<figure class="map" data-map>
+  <div class="stage" style={`--ratio:${width}/${height}`}>
+    <div class="drawn" data-drawn>
+      <svg viewBox={`0 0 ${width} ${height}`} fill="none" aria-hidden="true">
+        <g class="coast">{coast.map((d) => <path d={d} pathLength="1" />)}</g>
+        <path class="dots" d={dots}></path>
+        <path class="bits" d={bits}></path>
+        <g class="routes">{routes.map((d) => <path d={d} />)}</g>
+        <g class="traffic">
+          {routes.map((d, i) => <path d={d} pathLength="100" style={`--i:${i}`} />)}
+        </g>
+        {
+          places.map((place) => (
+            <g class="office" data-office={place.id} transform={`translate(${place.x} ${place.y})`}>
+              <circle class="reach" r={Math.round(Math.sqrt(place.people) * 5)} />
+              <circle class="ring" r="11" />
+              <path d="M0-20v40" />
+            </g>
+          ))
+        }
+      </svg>
+      {
+        places.map((place) => (
+          <span
+            class:list={['tag', place.x < width / 2 && 'tag--right']}
+            data-office={place.id}
+            style={`left:${((place.x / width) * 100).toFixed(2)}%;top:${((place.y / height) * 100).toFixed(2)}%`}
+            aria-hidden="true"
+          >
+            {place.city}
+          </span>
+        ))
+      }
+    </div>
+  </div>
+
+  <figcaption>
+    <ul role="list">
+      {
+        places.map((place) => (
+          <li data-office={place.id}>
+            <strong>{place.city}</strong>
+            <span>{place.role}</span>
+            <span class="num">{place.people} people</span>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="actions">
+      <button class="btn btn--ghost" type="button" data-toggle>Open Google Maps</button>
+      <a href={site.mapLink} target="_blank" rel="noopener">View on google.com<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <p>Google Maps loads only after you press the button.</p>
+    </div>
+  </figcaption>
+  <template data-embed>
+    <iframe
+      src={embed('4')}
+      data-narrow={embed('3')}
+      title="Google map of Australia"
+      referrerpolicy="no-referrer-when-downgrade"
+      allowfullscreen></iframe>
+  </template>
+</figure>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const page = new AbortController();
+    const seen = new IntersectionObserver((entries) =>
+      entries.forEach((entry) => entry.target.toggleAttribute('data-live', entry.isIntersecting)),
+    );
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        page.abort();
+        seen.disconnect();
+      },
+      { once: true },
+    );
+
+    document.querySelectorAll<HTMLElement>('[data-map]').forEach((map) => {
+      seen.observe(map);
+      const drawn = map.querySelector<HTMLElement>('[data-drawn]')!;
+      const button = map.querySelector<HTMLButtonElement>('[data-toggle]')!;
+      const template = map.querySelector<HTMLTemplateElement>('[data-embed]')!;
+      button.addEventListener(
+        'click',
+        () => {
+          const open = map.querySelector('iframe');
+          if (open) open.remove();
+          else {
+            const frame = template.content.querySelector('iframe')!.cloneNode() as HTMLIFrameElement;
+            if (map.clientWidth < 520) frame.src = frame.dataset.narrow!;
+            drawn.after(frame);
+          }
+          drawn.hidden = !open;
+          button.textContent = open ? 'Open Google Maps' : 'Back to our map';
+          map.querySelector('iframe')?.focus();
+        },
+        { signal: page.signal },
+      );
+    });
+  });
+</script>
+
+<style>
+  .map {
+    position: relative;
+    container-type: inline-size;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: clip;
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    padding: clamp(0.75rem, 3cqi, 2.5rem);
+  }
+  .drawn {
+    position: relative;
+    aspect-ratio: var(--ratio);
+  }
+  .drawn[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+  .drawn svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .stage :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--surface-2);
+    outline-offset: -3px;
+  }
+
+  .coast path {
+    fill: var(--bg);
+    stroke: var(--line-strong);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .dots,
+  .bits {
+    stroke: var(--data-rest);
+    stroke-width: 4;
+  }
+  .dots {
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .bits {
+    stroke: var(--data-2);
+  }
+  .routes path {
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .traffic path {
+    stroke: var(--accent-ink);
+    stroke-width: 6;
+    stroke-dasharray: 3 200;
+    stroke-dashoffset: 3;
+  }
+  .office path {
+    stroke: var(--accent-ink);
+    stroke-width: 5;
+    transition: transform var(--base) var(--ease-out);
+  }
+  .office .ring {
+    fill: var(--bg);
+    stroke: var(--text);
+    stroke-width: 4;
+  }
+  .reach {
+    stroke: var(--data-2);
+    stroke-width: 1.5;
+    transition: transform var(--base) var(--ease-out);
+  }
+  .tag {
+    position: absolute;
+    translate: calc(-100% - 1.1rem) -50%;
+    padding: 0.1rem 0.4rem;
+    background: var(--bg);
+    border-radius: 2px;
+    font-size: clamp(0.8125rem, 2.2cqi, 1.125rem);
+    font-weight: 620;
+    font-stretch: 100%;
+    line-height: 1.3;
+  }
+  .tag--right {
+    translate: 1.1rem -50%;
+  }
+
+  figcaption {
+    display: grid;
+    align-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.25rem, 3cqi, 2.5rem);
+    border-top: 1px solid var(--line);
+  }
+  figcaption li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  figcaption strong {
+    grid-column: 1 / -1;
+    font-size: var(--step-1);
+    font-weight: 620;
+    font-stretch: 115%;
+    line-height: 1.25;
+    color: var(--text);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+  }
+  .actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .actions p {
+    flex-basis: 100%;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  @container (min-width: 56rem) {
+    .stage {
+      width: 58cqi;
+    }
+    figcaption {
+      position: absolute;
+      inset: 0 0 0 58cqi;
+      border-top: 0;
+      border-left: 1px solid var(--line);
+      grid-template-rows: 1fr auto;
+      align-content: stretch;
+    }
+    figcaption ul {
+      display: grid;
+    }
+    figcaption li {
+      align-content: end;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .traffic path {
+      animation: travel calc(7s + var(--i) * 1.3s) linear calc(var(--i) * -2.3s) infinite paused;
+    }
+    [data-live] .traffic path {
+      animation-play-state: running;
+    }
+  }
+  @keyframes travel {
+    from {
+      stroke-dashoffset: 3;
+    }
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+</style>

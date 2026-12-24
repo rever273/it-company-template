@@ -1,0 +1,113 @@
+---
+import { services } from '@/data/site';
+---
+
+<nav class="index" aria-label="Services on this page">
+  <ul role="list">
+    {
+      services.map((service) => (
+        <li>
+          <a href={`#${service.slug}`}>{service.title}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  let page: AbortController | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    const index = document.querySelector<HTMLElement>('.index');
+    if (!index) return;
+    page = new AbortController();
+    const links = [...index.querySelectorAll('a')];
+
+    // A section is current while it crosses a line one third down the viewport.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entered = entries.find((entry) => entry.isIntersecting);
+        if (!entered) return;
+        links.forEach((link, i) => {
+          const current = link.hash === `#${entered.target.id}`;
+          link.toggleAttribute('data-current', current);
+          if (current) {
+            link.setAttribute('aria-current', 'location');
+            index.style.setProperty('--current', String(i));
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      },
+      { rootMargin: '-33% 0px -66% 0px' },
+    );
+    for (const link of links) {
+      const section = document.getElementById(link.hash.slice(1));
+      if (section) observer.observe(section);
+    }
+    page.signal.addEventListener('abort', () => observer.disconnect());
+  });
+  document.addEventListener('astro:before-swap', () => page?.abort());
+</script>
+
+<style>
+  .index {
+    --row: 2.75rem;
+    margin-bottom: var(--space-4);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-2);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: var(--row);
+    border-top: 1px solid var(--line-strong);
+    font-stretch: 88%;
+    text-decoration: none;
+    transition: transform var(--base) var(--ease-out);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  @media (min-width: 48rem) {
+    ul {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  @media (min-width: 68rem) {
+    .index {
+      position: sticky;
+      top: calc(var(--header-h) + 2.5rem);
+      align-self: start;
+      margin: 0;
+      padding-top: var(--space-3);
+    }
+    ul {
+      display: block;
+    }
+    a {
+      border: 0;
+      color: var(--muted);
+    }
+    a[data-current] {
+      color: var(--text);
+      font-weight: 620;
+      transform: translateX(1.25rem);
+    }
+    .index:has([data-current])::before {
+      content: '';
+      position: absolute;
+      top: calc(var(--space-3) + 0.75rem);
+      left: 0;
+      width: 4px;
+      height: 1.25rem;
+      border-radius: 1px;
+      background: var(--accent-ink);
+      transform: translateY(calc(var(--current, 0) * var(--row)));
+      transition: transform 480ms var(--ease-out);
+    }
+  }
+</style>

@@ -1,0 +1,117 @@
+---
+import { milestones } from '@/data/site';
+
+/** Company history on a ruler: one mark a month, spans in proportion. */
+const spans = milestones.map((milestone, i) => {
+  const next = milestones[i + 1];
+  return { ...milestone, years: next ? next.year - milestone.year : 0 };
+});
+---
+
+<ol class="rule" role="list" style={`grid-template-columns:${spans.map((s) => `${s.years || 3}fr`).join(' ')}`}>
+  {
+    spans.map((span) => (
+      <li class:list={{ now: !span.years }} style={`--years:${span.years}`}>
+        <i class="months" aria-hidden="true" />
+        <strong class="num">{span.year}</strong>
+        <p>{span.text}</p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .rule {
+    display: grid;
+  }
+  li {
+    position: relative;
+  }
+  strong {
+    display: block;
+    font-size: var(--step-3);
+    font-weight: 620;
+    font-stretch: 105%;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  p {
+    margin-top: 0.6rem;
+    padding-right: var(--space-3);
+    max-width: 26ch;
+    line-height: 1.4;
+  }
+  .months {
+    position: absolute;
+  }
+
+  /* Phone: the ruler runs down the left edge. */
+  @media (max-width: 59.99rem) {
+    .rule {
+      grid-template-columns: 1fr !important;
+    }
+    li {
+      min-height: calc(var(--years) * 12 * 5px);
+      padding: 0 0 var(--space-3) 4rem;
+    }
+    .months {
+      inset: 0 auto 0 0;
+      width: 1.5rem;
+      background:
+        linear-gradient(var(--accent-ink), var(--accent-ink)) 0 0 / 2.5rem 3px no-repeat,
+        repeating-linear-gradient(180deg, var(--line-strong) 0 2px, transparent 2px 5px);
+    }
+    li:not(.now) .months {
+      width: 1.25rem;
+    }
+    .now .months {
+      width: 2.75rem;
+      background: linear-gradient(var(--accent-ink), var(--accent-ink)) 0 0 / 100% 4px no-repeat;
+    }
+  }
+
+  /* Wide: it runs across, and draws itself as it scrolls in. */
+  @media (min-width: 60rem) {
+    li {
+      padding-top: 9rem;
+    }
+    .months {
+      inset: 0 0 auto;
+      height: 6.5rem;
+      background:
+        linear-gradient(var(--accent-ink), var(--accent-ink)) 0 0 / 4px 100% no-repeat,
+        repeating-linear-gradient(
+            90deg,
+            var(--line-strong) 0 2px,
+            transparent 2px calc(100% / (var(--years) * 12))
+          )
+          0 100% / 100% 45% no-repeat;
+    }
+    .now .months {
+      background: linear-gradient(var(--accent-ink), var(--accent-ink)) 0 0 / 4px 100% no-repeat;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        :global(html:not([data-motion='off'])) .rule {
+          view-timeline: --rule block;
+        }
+        :global(html:not([data-motion='off'])) .months {
+          animation: years-rule-draw linear both;
+        }
+        /* A rule of its own: minifiers fold the timeline into the shorthand, which browsers reject. */
+        :global(html:not([data-motion='off'])) .rule .months {
+          animation-timeline: --rule;
+          animation-range: entry 40% cover 48%;
+        }
+      }
+    }
+  }
+  @keyframes years-rule-draw {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+</style>

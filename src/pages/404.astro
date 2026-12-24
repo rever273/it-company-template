@@ -1,0 +1,114 @@
+---
+import Base from '@/layouts/Base.astro';
+import { cases } from '@/data/site';
+import { url } from '@/lib/url';
+---
+
+<Base title="Page not found" description="The address does not match any page on this site." scene="terrain">
+  <section class="lost wrap" data-scene="terrain" data-scene-calm>
+    <p class="code" aria-hidden="true">
+      <span>4</span>
+      <svg viewBox="0 0 32 32" fill="none">
+        <path class="arc" d="M26.46 12.6A11 11 0 1 1 19.4 5.54" pathLength="1"></path>
+        <path class="bit" d="M8.6 23.4 28.4 3.6" pathLength="1"></path>
+      </svg>
+      <span>4</span>
+    </p>
+    <div class="words">
+      <h1>This page stopped.{' '}<br />Nothing else did.</h1>
+      <div>
+        <p>The address may have changed, or it was never here. These pages are running normally.</p>
+        <ul role="list">
+          <li><a class="btn" href={url('/')}>Go to the home page</a></li>
+          <li><a href={url('/services/')}>Services</a></li>
+          <li><a href={url('/work/')}>All work</a></li>
+          <li><a href={url(`/work/${cases[0]!.slug}/`)}>{cases[0]!.name} case study</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: clamp(1.5rem, 4vw, 3rem) var(--space-5);
+  }
+  .code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: none;
+    font-size: clamp(9rem, 38vw, 36rem);
+    font-weight: 700;
+    line-height: 0.76;
+  }
+  .code span:first-child {
+    font-stretch: 62%;
+  }
+  .code span:last-child {
+    font-stretch: 125%;
+  }
+  .code svg {
+    width: 0.86em;
+    height: 0.86em;
+    overflow: visible;
+    stroke-width: 4;
+  }
+  .arc {
+    stroke: var(--text);
+  }
+  .bit {
+    stroke: var(--accent-ink);
+  }
+  .words {
+    display: grid;
+    gap: var(--space-3) var(--space-5);
+  }
+  h1 {
+    font-size: var(--step-3);
+    font-stretch: 118%;
+    line-height: 1.04;
+  }
+  .words p {
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: var(--space-3);
+  }
+  li a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  @media (min-width: 54rem) {
+    .lost {
+      align-content: space-between;
+      min-height: calc(100dvh - var(--header-h));
+    }
+    .words {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .code path {
+      stroke-dasharray: 1;
+      animation: lost-draw 1.3s var(--ease-out) backwards;
+    }
+    .code .bit {
+      animation-delay: 700ms;
+      animation-duration: 500ms;
+    }
+  }
+  @keyframes lost-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+</style>

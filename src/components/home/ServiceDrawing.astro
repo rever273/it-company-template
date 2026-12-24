@@ -1,0 +1,439 @@
+---
+/**
+ * One drawing per service, made of dashes and rings. Every drawing is complete
+ * without animation; motion only replays how it came together.
+ */
+import { dash, noise, range, ring, spoke } from './bits';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+
+// Custom software: a floor plan with an odd corner, and the piece that fits it.
+const inPlan = (c: number, r: number) =>
+  !(c < 3 && r < 2) && !(c > 11 && r > 6) && !(c > 5 && c < 9 && r > 7) && !(c > 13 && r < 3);
+const inPiece = (c: number, r: number) => (c > 5 && c < 11 && r > 2 && r < 5) || (c > 8 && c < 11 && r > 4 && r < 7);
+// Runs of neighbouring cells per row become one rectangle each, filled with a pattern.
+const planArea = range(10)
+  .flatMap((r) => {
+    const runs: [number, number][] = [];
+    for (const c of range(16)) {
+      if (!inPlan(c, r) || inPiece(c, r)) continue;
+      const run = runs.at(-1);
+      if (run && run[1] === c - 1) run[1] = c;
+      else runs.push([c, c]);
+    }
+    return runs.map(([from, to]) => `M${40 + from * 20} ${30 + r * 24}h${(to - from + 1) * 20}v24h${(from - to - 1) * 20}z`);
+  })
+  .join('');
+const plan = range(16 * 10)
+  .map((i) => ({ c: i % 16, r: Math.floor(i / 16) }))
+  .filter(({ c, r }) => inPlan(c, r));
+const at = ({ c, r }: { c: number; r: number }) => [50 + c * 20, 42 + r * 24] as const;
+
+// Data: loose records that sort themselves into columns.
+const heights = [2, 3, 5, 4, 6, 7, 6, 9, 10];
+const records = heights.flatMap((height, c) =>
+  range(height).map((r) => ({
+    x: 72 + c * 32,
+    y: 254 - r * 22,
+    last: c === heights.length - 1,
+  })),
+);
+// Three records share a path, which keeps the page small and still looks loose.
+const loose = (items: typeof records, seed: number) =>
+  range(Math.ceil(items.length / 3)).map((g) => ({
+    d: items
+      .filter((_, i) => i % Math.ceil(items.length / 3) === g)
+      .map((item) => dash(item.x, item.y, 15))
+      .join(''),
+    dx: Math.round((noise(seed + g * 13) - 0.5) * 200),
+    dy: Math.round((noise(seed + g * 7) - 0.75) * 130),
+    turn: Math.round((noise(seed + g * 3) - 0.5) * 260),
+    last: items[0]!.last,
+  }));
+const groups = [...loose(records.filter((r) => !r.last), 1), ...loose(records.filter((r) => r.last), 40)];
+
+// Cloud: three identical environments, seen at an angle.
+const iso = (c: number, r: number, level: number) =>
+  [200 + (c - r) * 25, 30 + (c + r) * 10.5 + level * 58] as const;
+const plate = (level: number) => {
+  const [a, b, c, d] = [iso(-0.8, -0.8, level), iso(5.8, -0.8, level), iso(5.8, 5.8, level), iso(-0.8, 5.8, level)];
+  return `M${a}L${b}L${c}L${d}Z`;
+};
+
+const turn = Math.PI * 2;
+---
+
+<svg viewBox="0 0 400 300" class={`drawing d-${slug}`} aria-hidden="true">
+  {
+    slug === 'custom-software' && (
+      <>
+        <pattern id="plan-rings" x="40" y="30" width="20" height="24" patternUnits="userSpaceOnUse">
+          <circle class="rest" cx="10" cy="12" r="3" />
+        </pattern>
+        <path d={planArea} fill="url(#plan-rings)" />
+        <path class="edge" d="M160 101h100v96h-41v-48h-59z" />
+        <g class="piece">
+          <path class="hot" d={plan.filter(({ c, r }) => inPiece(c, r)).map((p) => dash(...at(p), 13)).join('')} />
+        </g>
+      </>
+    )
+  }
+  {
+    slug === 'web-platforms' && (
+      <>
+        {range(9).map((lane) => (
+          <g class="lane" style={`--d:${(1.6 + noise(lane) * 2).toFixed(2)}s;--o:${(-noise(lane + 9) * 3).toFixed(2)}s`}>
+            <path
+              class={lane === 3 ? 'hot' : 'rest'}
+              d={range(9).map((k) => (noise(lane * 9 + k) > 0.35 ? dash(-150 + k * 36 + noise(k + lane) * 14, 54 + lane * 24) : '')).join('')}
+            />
+          </g>
+        ))}
+        <path class="ground" d="M176 30h206v240h-206z" />
+        <path class="edge" d="M176 30h206v240h-206zM176 58h206" />
+        <path class="mid" d={ring(190, 44, 3) + ring(203, 44, 3) + ring(216, 44, 3)} />
+        {[
+          range(13).map((k) => dash(196 + k * 7, 86, 22)).join(''),
+          range(24).map((k) => dash(196 + k * 7, 122, 7)).join(''),
+          range(19).map((k) => dash(196 + k * 7, 140, 7)).join(''),
+          range(7).map((k) => dash(196 + k * 7, 190, 44) + dash(259 + k * 7, 190, 44) + dash(322 + k * 7, 190, 44)).join(''),
+          range(10).map((k) => dash(196 + k * 7, 240, 14)).join(''),
+        ].map((d, row) => (
+          <path class:list={['paint', row === 4 ? 'hot' : 'mid']} style={`--i:${row}`} d={d} />
+        ))}
+      </>
+    )
+  }
+  {
+    slug === 'mobile-apps' && (
+      <>
+        <rect class="edge" x="42" y="22" width="132" height="256" rx="18" />
+        <path class="edge" d="M94 38h28" />
+        <pattern id="app-rings" x="56" y="51.5" width="26" height="29" patternUnits="userSpaceOnUse">
+          <circle class="rest" cx="13" cy="14.5" r="3.5" />
+        </pattern>
+        <path d="M56 51.5h104v203h-104z" fill="url(#app-rings)" />
+        {range(3).map((k) => (
+          <path class="wave" style={`--i:${k}`} d={`M${206 + k * 17} ${132 - k * 13}a${26 + k * 19} ${26 + k * 19} 0 0 1 0 ${36 + k * 26}`} />
+        ))}
+        <path transform="translate(217)" d="M56 51.5h104v203h-104z" fill="url(#app-rings)" />
+        {range(7).map((row) => (
+          <g class="sync" style={`--i:${row}`}>
+            <path class="hot" d={range(4).map((k) => dash(286 + k * 26, 66 + row * 29, 14)).join('')} />
+          </g>
+        ))}
+      </>
+    )
+  }
+  {
+    slug === 'cloud-devops' &&
+      [2, 1, 0].map((level) => (
+        <>
+          <path class="ground" d={plate(level)} />
+          <path class="edge" d={plate(level)} />
+          <path class="rest dots" d={range(6).map((r) => `M${iso(0, r, level)}L${iso(5.1, r, level)}`).join('')} />
+          <g class="deploy" style={`--i:${level}`}>
+            <path class="hot" d={range(6).map((k) => { const [x, y] = iso(k, 2, level); return dash(x, y - 6, 16); }).join('')} />
+          </g>
+        </>
+      ))
+  }
+  {
+    slug === 'data-analytics' && (
+      <>
+        <path class="edge" d="M52 274h296" />
+        {groups.map((bit, i) => (
+          <path
+            class:list={['record', bit.last ? 'hot' : 'mid']}
+            style={`--dx:${bit.dx}px;--dy:${bit.dy}px;--turn:${bit.turn}deg;--i:${i % 9}`}
+            d={bit.d}
+          />
+        ))}
+      </>
+    )
+  }
+  {
+    slug === 'integration' && (
+      <>
+        {range(7).map((row) => {
+          const y = 48 + row * 34;
+          const flip = row % 2 === 1;
+          const o = `--o:${(-noise(row + 2) * 4).toFixed(2)}s`;
+          const left = range(9).map((k) => (noise(row * 11 + k) > 0.3 ? ring(-26 + k * 26, y, 4.5) : '')).join('');
+          const right = range(9).map((k) => (noise(row * 5 + k) > 0.3 ? dash(208 + k * 26, y, 15) : '')).join('');
+          return (
+            <>
+              <g clip-path="url(#join-left)">
+                <g class:list={['belt', flip && 'back']} style={o}>
+                  <path class={row === 2 ? 'hot' : 'rest'} d={left} />
+                </g>
+              </g>
+              <g clip-path="url(#join-right)">
+                <g class:list={['belt', flip && 'back']} style={o}>
+                  <path class={row === 2 ? 'hot' : 'mid'} d={right} />
+                </g>
+              </g>
+            </>
+          );
+        })}
+        <clipPath id="join-left"><path d="M12 20h152v260h-152z" /></clipPath>
+        <clipPath id="join-right"><path d="M236 20h152v260h-152z" /></clipPath>
+        <path class="edge" d="M164 24h72v252h-72z" />
+        <path class="mid" d={range(7).map((row) => ring(188, 48 + row * 34, 3) + dash(212, 48 + row * 34, 9)).join('')} />
+      </>
+    )
+  }
+  {
+    slug === 'cyber-security' && (
+      <>
+        {[58, 88, 118].map((r, k) => {
+          const count = 30 + k * 14;
+          return (
+            <g class="orbit" style={`--d:${60 + k * 25}s;--dir:${k % 2 ? 'reverse' : 'normal'}`}>
+              <path
+                class={k === 2 ? 'mid' : 'rest'}
+                d={range(count - 4).map((i) => spoke(200, 150, (i / count) * turn, r, r + 13)).join('')}
+              />
+            </g>
+          );
+        })}
+        <path class="hot" d={ring(200, 142, 13) + dash(200, 168, 24)} />
+        {range(3).map((k) => (
+          <g class="probe" style={`--i:${k};--a:${-38 + k * 128}deg`}>
+            <path class="warn" d="M342 150h14" />
+          </g>
+        ))}
+      </>
+    )
+  }
+  {
+    slug === 'support' && (
+      <>
+        <path class="rest" d={range(96).map((k) => spoke(200, 150, (k / 96) * turn, 118, k % 4 ? 122 : 130)).join('')} />
+        <path class="mid" d={range(24).map((k) => ring(200 + Math.cos((k / 24) * turn) * 98, 150 + Math.sin((k / 24) * turn) * 98, 3.5)).join('')} />
+        <g class="watch">
+          <path class="hot" d={range(9).map((k) => spoke(200, 150, ((k - 13) / 96) * turn, 78, 134)).join('')} />
+        </g>
+        {range(3).map((k) => (
+          <circle class="call" style={`--i:${k}`} cx="200" cy="150" r={18 + k * 15} />
+        ))}
+        <path class="hot" d={dash(200, 150, 18)} />
+      </>
+    )
+  }
+</svg>
+
+<style>
+  .drawing {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .rest {
+    stroke: var(--data-rest);
+    stroke-width: 2;
+  }
+  .dots {
+    stroke-width: 5;
+    stroke-dasharray: 0 27.116;
+  }
+  .mid {
+    stroke: var(--data-2);
+  }
+  .hot {
+    stroke: var(--data-1);
+    stroke-width: 3.5;
+  }
+  .warn {
+    stroke: var(--data-3);
+    stroke-width: 4;
+  }
+  .edge {
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .ground {
+    fill: var(--surface);
+  }
+  .wave,
+  .call {
+    stroke: var(--data-2);
+  }
+  .orbit,
+  .probe,
+  .watch,
+  .call {
+    transform-origin: 200px 150px;
+  }
+  .probe {
+    transform: rotate(var(--a));
+  }
+  .record {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* The index sets data-live while it is on screen, so nothing loops unseen. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='off']) [data-live]) {
+      & .piece {
+        animation: fit 6s var(--ease-in-out) infinite;
+      }
+      & .lane {
+        animation: arrive var(--d) var(--o) linear infinite;
+      }
+      & .paint {
+        animation: paint 6s calc(var(--i) * 140ms) var(--ease-out) infinite backwards;
+      }
+      & .sync {
+        animation: sync 6s calc(var(--i) * 130ms) var(--ease-in-out) infinite backwards;
+      }
+      & .wave {
+        animation: signal 6s calc(var(--i) * 130ms) linear infinite backwards;
+      }
+      & .deploy {
+        animation: deploy 6s calc(var(--i) * 220ms) var(--ease-in-out) infinite backwards;
+      }
+      & .record {
+        animation: sort 8s calc(var(--i) * 60ms) var(--ease-in-out) infinite backwards;
+      }
+      & .belt {
+        animation: belt 9s var(--o) linear infinite;
+      }
+      & .back {
+        animation-direction: reverse;
+      }
+      & .orbit {
+        animation: turn var(--d) linear infinite var(--dir);
+      }
+      & .probe {
+        animation: probe 5.4s calc(var(--i) * 1.8s) infinite backwards;
+      }
+      & .watch {
+        animation: turn 24s steps(24) infinite;
+      }
+      & .call {
+        animation: call 2.4s calc(var(--i) * 160ms) var(--ease-out) infinite backwards;
+      }
+    }
+  }
+
+  @keyframes fit {
+    0% {
+      transform: translate(150px, -90px) rotate(24deg);
+    }
+    34%,
+    88% {
+      transform: none;
+    }
+    100% {
+      transform: translate(150px, -90px) rotate(24deg);
+    }
+  }
+  @keyframes arrive {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(170px);
+    }
+  }
+  @keyframes paint {
+    0% {
+      clip-path: inset(0 100% 0 0);
+    }
+    18%,
+    92% {
+      clip-path: inset(0 -5% 0 0);
+    }
+    100% {
+      clip-path: inset(0 -5% 0 100%);
+    }
+  }
+  @keyframes sync {
+    0%,
+    30% {
+      transform: translateX(-217px);
+    }
+    55%,
+    94% {
+      transform: none;
+    }
+    100% {
+      transform: translateX(-217px);
+    }
+  }
+  @keyframes signal {
+    0%,
+    26% {
+      stroke-dasharray: 2 12;
+    }
+    32%,
+    94% {
+      stroke-dasharray: none;
+    }
+  }
+  @keyframes deploy {
+    0% {
+      transform: translate(50px, -21px);
+    }
+    40%,
+    60% {
+      transform: translate(-75px, 31.5px);
+    }
+    100% {
+      transform: translate(50px, -21px);
+    }
+  }
+  @keyframes sort {
+    0% {
+      transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+    }
+    38%,
+    88% {
+      transform: none;
+    }
+    100% {
+      transform: translate(var(--dx), var(--dy)) rotate(var(--turn));
+    }
+  }
+  @keyframes belt {
+    from {
+      transform: translateX(-26px);
+    }
+    to {
+      transform: translateX(26px);
+    }
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes probe {
+    0% {
+      transform: rotate(var(--a)) translateX(90px);
+    }
+    22% {
+      transform: rotate(var(--a)) translateX(-4px);
+    }
+    40%,
+    100% {
+      transform: rotate(calc(var(--a) + 16deg)) translateX(110px);
+    }
+  }
+  @keyframes call {
+    from {
+      transform: scale(0.4);
+    }
+    60% {
+      transform: none;
+    }
+  }
+</style>

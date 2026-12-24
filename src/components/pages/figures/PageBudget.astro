@@ -1,0 +1,103 @@
+---
+import Specimen from './Specimen.astro';
+
+/** One mark is five kilobytes. */
+const unit = 5;
+const rows = [
+  { label: 'Images', used: 140, limit: 200 },
+  { label: 'Scripts', used: 60, limit: 90 },
+  { label: 'Fonts', used: 45, limit: 60 },
+  { label: 'Markup', used: 15, limit: 25 },
+  { label: 'Styles', used: 15, limit: 20 },
+];
+const total = rows.reduce((sum, row) => sum + row.used, 0);
+const limit = rows.reduce((sum, row) => sum + row.limit, 0);
+---
+
+<Specimen title="A portal home page against its weight limit">
+  <p class="total"><strong class="num">{total} KB</strong> of {limit} KB allowed</p>
+  <dl>
+    {
+      rows.map((row, r) => (
+        <div>
+          <dt>{row.label}</dt>
+          <dd class="num">
+            {row.used} of {row.limit} KB
+          </dd>
+          <dd class="marks" aria-hidden="true" style={`--r:${r};--used:${row.used / unit};--limit:${row.limit / unit}`}>
+            <i class="limit" />
+            <i class="used" />
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <ul class="key">
+    <li><i class="bit" aria-hidden="true"></i>5 KB in use</li>
+    <li><i class="bit spare" aria-hidden="true"></i>5 KB spare</li>
+  </ul>
+</Specimen>
+
+<style>
+  .total {
+    margin-bottom: var(--space-3);
+    color: var(--muted);
+  }
+  .total strong {
+    display: block;
+    font-size: var(--step-3);
+    font-stretch: 112%;
+    font-weight: 620;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  dl {
+    display: grid;
+    gap: 0.85rem;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 1rem;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    color: var(--muted);
+  }
+  .marks {
+    --pitch: calc(100cqi / 40);
+    grid-column: 1 / -1;
+    position: relative;
+    height: 1.1rem;
+  }
+  .marks i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px var(--pitch));
+  }
+  .limit {
+    width: calc(var(--limit) * var(--pitch));
+    color: var(--data-rest);
+  }
+  .used {
+    width: calc(var(--used) * var(--pitch));
+    color: var(--data-1);
+  }
+  .key li:first-child i {
+    color: var(--data-1);
+  }
+  .key .spare {
+    color: var(--data-rest);
+  }
+  @keyframes page-budget-fill {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  [data-state] .used {
+    animation: page-budget-fill 900ms steps(12) calc(var(--r) * 140ms) both var(--play, running);
+  }
+</style>

@@ -1,0 +1,258 @@
+---
+import { companyStats, site } from '@/data/site';
+import { url } from '@/lib/url';
+import { range } from './bits';
+
+// Widths on the type's own axis that bring all three lines to one right edge.
+// They were fitted to this tagline; refit them when the words change.
+const words = site.tagline.split(' ');
+const lines = [
+  { text: words.slice(0, 2).join(' '), stretch: 100 },
+  { text: words.slice(2, 4).join(' '), stretch: 125 },
+  { text: words.slice(4).join(' '), stretch: 101.8 },
+];
+const releases = companyStats.releasesPerMonth.at(-1);
+---
+
+<section class="hero wrap" data-scene="ring" aria-labelledby="hero-title">
+  <div class="top">
+    <h1 id="hero-title">
+      {
+        lines.map((line, index) => (
+          <>
+            <span class="line" style={`--fit:${line.stretch}%;--i:${index}`}>
+              {line.text}
+            </span>{' '}
+          </>
+        ))
+      }
+    </h1>
+    <div class="intro">
+      <p class="lede">
+        We write the systems that ports, power networks and building sites run on, for major
+        contractors and for ourselves.
+      </p>
+      <p class="actions">
+        <a class="btn" href={url('/contact/')}>Start a project</a>
+        <a class="btn btn--ghost" href={url('/work/')}>See our work</a>
+      </p>
+    </div>
+  </div>
+
+  <dl class="facts">
+    <div class="fact clock" data-clock>
+      <dt>Sydney office</dt>
+      <dd>
+        <span class="num" data-clock-text>8:30 am to 5:30 pm</span>
+        <span class="bits" aria-hidden="true">
+          {range(24).map((index) => <i class={index % 5 === 0 || index % 7 === 3 ? 'one' : undefined} />)}
+        </span>
+      </dd>
+    </div>
+    <div class="fact">
+      <dt>Releases last month</dt>
+      <dd class="num">{releases}</dd>
+    </div>
+    <div class="fact">
+      <dt>Uptime over 12 months</dt>
+      <dd class="num">{companyStats.uptime}%</dd>
+    </div>
+  </dl>
+</section>
+
+<script>
+  import { time24, wall } from '@/lib/clock';
+
+  document.addEventListener('astro:page-load', () => {
+    const clock = document.querySelector<HTMLElement>('[data-clock]');
+    const text = clock?.querySelector('[data-clock-text]');
+    if (!clock || !text) return;
+
+    const bits = clock.querySelectorAll('.bits i');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer = 0;
+
+    const tick = () => {
+      const still = calm.matches || document.documentElement.dataset.motion === 'off';
+      const time = time24(wall('Australia/Sydney', new Date()));
+      text.textContent = still ? time.slice(0, 5) : time;
+      // Six digits, four bits each, most significant bit on top.
+      const digits = time.replace(/\D/g, '');
+      bits.forEach((bit, index) => {
+        const digit = Number(digits[Math.floor(index / 4)]);
+        if (!still || index < 16) bit.classList.toggle('one', ((digit >> (3 - (index % 4))) & 1) === 1);
+      });
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000));
+    };
+    const onVisibility = () => {
+      clearTimeout(timer);
+      if (!document.hidden) tick();
+    };
+
+    timer = window.setTimeout(tick);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onVisibility);
+      },
+      { once: true },
+    );
+  });
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: calc(100svh - var(--header-h));
+    padding-block: clamp(1.5rem, 5svh, 4rem) 0;
+  }
+  .top {
+    display: grid;
+    align-content: center;
+    gap: clamp(1.75rem, 5svh, 3.5rem);
+    padding-bottom: clamp(2rem, 6svh, 4rem);
+  }
+  h1 {
+    font-size: clamp(2.75rem, min(16.6vw, 19svh), 10.5rem);
+    line-height: 0.88;
+    font-weight: 660;
+    letter-spacing: -0.036em;
+    margin-left: -0.05em;
+  }
+  .line {
+    display: block;
+    width: max-content;
+    white-space: nowrap;
+    font-stretch: var(--fit);
+    contain: layout;
+  }
+  .intro {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .lede {
+    color: var(--text);
+    max-width: 38ch;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    border-top: 1px solid var(--line-strong);
+  }
+  .fact {
+    padding: 1rem 1.5rem 1.4rem 0;
+  }
+  dt {
+    font-stretch: 85%;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    font-size: var(--step-2);
+    font-weight: 560;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .clock dd {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  /* The same time in binary: four bits to a digit, read top to bottom. */
+  .bits {
+    display: grid;
+    grid-template-rows: repeat(4, 7px);
+    grid-auto-flow: column;
+    grid-auto-columns: 7px;
+    gap: 4px 7px;
+  }
+  .bits i {
+    position: relative;
+  }
+  .bits i::before,
+  .bits i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transition: transform var(--base) var(--ease-out);
+  }
+  .bits i::before {
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+  }
+  .bits i::after {
+    inset: -1px 2px;
+    border-radius: 2px;
+    background: var(--text);
+    transform: scaleY(0);
+  }
+  .bits .one::before {
+    transform: scale(0);
+  }
+  .bits .one::after {
+    transform: none;
+  }
+
+  @media (min-width: 60rem) {
+    h1 {
+      font-size: clamp(4rem, min(10.6vw, 19svh), 10.5rem);
+    }
+  }
+  @media (max-width: 47.99rem) {
+    /* Leaves the backdrop a clear band between the buttons and the facts. */
+    .top {
+      align-content: start;
+    }
+    .facts {
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      box-shadow: 0 0 0 100vmax var(--bg);
+      clip-path: inset(0 -100vmax);
+    }
+    .clock {
+      grid-column: 1 / -1;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1rem;
+    }
+    .clock dd {
+      justify-content: space-between;
+    }
+  }
+
+  /*
+   * The lines open from condensed to their fitted width. Large screens move the
+   * real width axis; phones scale instead, which costs no layout.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='off'])) .line {
+      transform-origin: 0 50%;
+      animation: open 1.1s calc(var(--i) * 90ms) cubic-bezier(0.22, 1, 0.2, 1) backwards;
+    }
+    @media (min-width: 60rem) {
+      :global(html:not([data-motion='off'])) .line {
+        animation-name: settle;
+      }
+    }
+  }
+  @keyframes open {
+    from {
+      transform: scaleX(0.72);
+    }
+  }
+  @keyframes settle {
+    from {
+      font-stretch: 62%;
+    }
+  }
+</style>

@@ -1,0 +1,500 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '@/layouts/Base.astro';
+import CountUp from '@/components/charts/CountUp.astro';
+import LineBeforeAfter from '@/components/charts/LineBeforeAfter.astro';
+import Photo from '@/components/media/Photo.astro';
+import FeederFault from '@/components/pages/figures/FeederFault.astro';
+import MessageTrace from '@/components/pages/figures/MessageTrace.astro';
+import OfflineSync from '@/components/pages/figures/OfflineSync.astro';
+import YardPlan from '@/components/pages/figures/YardPlan.astro';
+import { caseNotes } from '@/components/pages/notes';
+import { cases, type CaseStudy } from '@/data/site';
+import { url } from '@/lib/url';
+
+export const getStaticPaths = (() =>
+  cases.map((study, i) => ({
+    params: { slug: study.slug },
+    props: { study, next: cases[(i + 1) % cases.length]! },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  study: CaseStudy;
+  next: CaseStudy;
+}
+
+const { study, next } = Astro.props;
+const notes = caseNotes[study.slug]!;
+const nextNotes = caseNotes[next.slug]!;
+const Figure = { yard: YardPlan, feeder: FeederFault, offline: OfflineSync, trace: MessageTrace }[notes.figure];
+const frame = {
+  wide: { ratio: '21 / 9', sizes: '95vw' },
+  tall: { ratio: '4 / 5', sizes: '(min-width: 60rem) 45vw, 95vw' },
+  over: { ratio: '21 / 9', sizes: '95vw' },
+  offset: { ratio: '2 / 1', sizes: '(min-width: 60rem) 75vw, 95vw' },
+}[notes.opening];
+const facts = [
+  { term: study.kind === 'Client' ? 'Sector' : 'Our own product', value: study.sector },
+  { term: 'Where', value: study.location },
+  { term: 'Live since', value: study.year },
+  { term: 'Built with', value: study.stack.join(', ') },
+];
+const [lead, ...others] = study.metrics;
+---
+
+<Base title={study.name} description={study.summary} scene="stack">
+  <article class={`study ${notes.opening}`}>
+    <header class="opening" data-scene="stack">
+      <div class="title">
+        <p class="crumb">
+          <a href={url('/work/')}>Work</a>
+          <span aria-hidden="true">/</span>
+          <span>{study.name}</span>
+        </p>
+        <h1>{study.headline}</h1>
+        <p class="lede">{study.summary}</p>
+      </div>
+      <div class="photo" transition:name={`case-${study.slug}`}>
+        <Photo name={study.photo} alt={notes.photoAlt} fx={notes.fx} ratio={frame.ratio} sizes={frame.sizes} priority />
+      </div>
+      <dl class="wrap facts">
+        {
+          facts.map((fact) => (
+            <div>
+              <dt>{fact.term}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <div class="wrap story" data-scene="stack" data-scene-calm>
+      <section class="problem" aria-labelledby="problem">
+        <h2 id="problem">The problem</h2>
+        <div class="prose">
+          <p class="point">{study.problem}</p>
+          <p>{notes.problem}</p>
+        </div>
+      </section>
+
+      <section class="approach" aria-labelledby="approach">
+        <div class="words">
+          <h2 id="approach">What we did</h2>
+          <div class="prose">
+            <p class="point">{study.approach}</p>
+            <p>{notes.approach}</p>
+          </div>
+        </div>
+        <div class="figure"><Figure /></div>
+      </section>
+    </div>
+
+    <section class="outcome" data-scene="streams" data-scene-calm aria-labelledby="outcome">
+      <div class="wrap">
+        <div class="words">
+          <h2 id="outcome">What changed</h2>
+          <div class="prose">
+            <p class="point">{study.outcome}</p>
+            <p>{notes.outcome}</p>
+          </div>
+        </div>
+        {
+          lead && (
+            <p class="lead-figure">
+              <span class="value num">
+                <CountUp value={lead.value} suffix={lead.suffix} />
+              </span>{' '}
+              <span>{lead.label}</span>
+            </p>
+          )
+        }
+        <div class="chart panel">
+          <LineBeforeAfter {...study.series} />
+        </div>
+        <ul class="others" role="list">
+          {
+            others.map((metric) => (
+              <li>
+                <span class="value num">
+                  <CountUp value={metric.value} suffix={metric.suffix} />
+                </span>{' '}
+                <span>{metric.label}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </article>
+
+  <aside class="next" aria-label="Next case">
+    <div class="wrap">
+      <a href={url(`/work/${next.slug}/`)}>
+        <span class="words">
+          <span class="hint">Next case</span>
+          <span class="name">{next.name}</span>
+          <span class="line">{next.headline}</span>
+        </span>
+        <span class="thumb" transition:name={`case-${next.slug}`}>
+          <Photo name={next.photo} alt={nextNotes.photoAlt} ratio="16 / 9" sizes="(min-width: 60rem) 34vw, 95vw" />
+        </span>
+      </a>
+    </div>
+  </aside>
+</Base>
+
+<style>
+  /* Openings */
+  .opening {
+    display: grid;
+    row-gap: var(--space-4);
+    padding-top: clamp(2.5rem, 1rem + 5vw, 6rem);
+  }
+  .title {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    width: min(100% - 2 * var(--gutter), var(--page));
+    margin-inline: auto;
+  }
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--muted);
+  }
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  h1 {
+    font-stretch: 118%;
+  }
+  .photo {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* Facts */
+  .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3) var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--line-strong);
+    font-stretch: 88%;
+  }
+  .facts dt {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .facts dd {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  /* Story */
+  h2 {
+    font-size: var(--step-2);
+    font-stretch: 108%;
+  }
+  .prose {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .point {
+    max-width: 30ch;
+    font-size: var(--step-2);
+    font-weight: 480;
+    line-height: 1.22;
+    letter-spacing: -0.012em;
+  }
+  .prose p:last-child {
+    max-width: 54ch;
+    color: var(--muted);
+  }
+  .story > section,
+  .outcome {
+    padding-block: clamp(3.5rem, 2rem + 6vw, 8rem);
+  }
+  .problem,
+  .words {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+  .problem h2,
+  .words h2 {
+    color: var(--muted);
+  }
+  .approach {
+    display: grid;
+    gap: var(--space-4);
+    border-top: 1px solid var(--line-strong);
+  }
+  .figure {
+    min-width: 0;
+  }
+
+  /* Outcome */
+  /* Sections further down are laid out as they come near. */
+  .approach,
+  .outcome,
+  .next {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 32rem;
+  }
+  .outcome {
+    background: var(--surface-2);
+    contain-intrinsic-height: auto 64rem;
+  }
+  .outcome .wrap {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .outcome .wrap > * {
+    min-width: 0;
+  }
+  .value {
+    display: block;
+    font-weight: 640;
+    font-stretch: 112%;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .lead-figure {
+    align-self: end;
+    font-size: var(--step-1);
+    line-height: 1.3;
+  }
+  .lead-figure .value {
+    font-size: clamp(6rem, 3rem + 13vw, 15rem);
+    font-stretch: 100%;
+    line-height: 0.95;
+    white-space: nowrap;
+  }
+  .others {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .others .value {
+    margin-bottom: 0.4rem;
+    font-size: var(--step-4);
+  }
+  .others li {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-strong);
+  }
+  .chart {
+    padding: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
+  }
+
+  /* Next */
+  .next {
+    contain-intrinsic-height: auto 19rem;
+    padding-block: var(--space-5);
+  }
+  .next a {
+    display: grid;
+    gap: var(--space-3);
+    text-decoration: none;
+  }
+  .next .words {
+    gap: 0.5rem;
+  }
+  .hint {
+    color: var(--muted);
+  }
+  .name {
+    font-size: clamp(3.5rem, 1rem + 12vw, 12rem);
+    font-stretch: 125%;
+    font-weight: 640;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+  }
+  .line {
+    font-size: var(--step-1);
+  }
+  .thumb {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    transition: transform var(--slow) var(--ease-out);
+  }
+  .next a:hover .thumb {
+    transform: scale(1.025);
+  }
+  .next a:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 0.04em;
+    text-underline-offset: 0.1em;
+  }
+
+  /* Room for three lines, so the late font swap cannot move the page. */
+  @media (max-width: 30rem) {
+    h1 {
+      min-height: 3lh;
+    }
+  }
+  @media (max-width: 59.99rem) {
+    .over .photo {
+      order: -1;
+      margin-top: calc(clamp(2.5rem, 1rem + 5vw, 6rem) * -1);
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .facts {
+      grid-template-columns: repeat(3, auto) minmax(0, 24rem);
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    /* Title above a full-width photo. */
+    .wide .title {
+      grid-template-columns: 8fr 4fr;
+      align-items: end;
+      column-gap: var(--space-5);
+    }
+    .wide .crumb,
+    .over .crumb {
+      grid-column: 1 / -1;
+    }
+
+    /* Title left, tall photo running off the right edge. */
+    .tall .opening {
+      grid-template-columns: 7fr 5fr;
+      column-gap: var(--space-5);
+      padding-top: 0;
+    }
+    .tall .facts {
+      grid-column: 1 / -1;
+    }
+    .tall .title {
+      width: auto;
+      margin: 0;
+      padding-block: clamp(3rem, 5vw, 6rem);
+      padding-left: max(var(--gutter), (100vw - var(--page)) / 2);
+    }
+    .tall .title .lede {
+      margin-top: var(--space-4);
+    }
+
+    /* Photo first, title set into its lower corner. */
+    .over .opening {
+      padding-top: 0;
+    }
+    .over .photo {
+      grid-area: 1 / 1;
+    }
+    .over .title {
+      grid-area: 2 / 1;
+      position: relative;
+      z-index: 1;
+      grid-template-columns: 8fr 4fr;
+      align-items: end;
+      column-gap: var(--space-5);
+      margin-top: -9rem;
+    }
+    .over .title::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -2rem calc((100% - var(--space-5)) / 3 + 2rem) 0 -100vw;
+      background: var(--bg);
+    }
+
+    /* Title across the page, facts beside a photo that runs off the right edge. */
+    .offset .opening {
+      grid-template-columns: 3fr 9fr;
+      column-gap: var(--space-5);
+    }
+    .offset .title {
+      grid-column: 1 / -1;
+      grid-template-columns: 8fr 4fr;
+      align-items: end;
+      column-gap: var(--space-5);
+    }
+    .offset .crumb {
+      grid-column: 1 / -1;
+    }
+    .offset .photo {
+      grid-area: 2 / 2;
+    }
+    .offset .facts {
+      grid-area: 2 / 1;
+      grid-template-columns: 1fr;
+      justify-content: start;
+      align-content: end;
+      gap: var(--space-3);
+      width: auto;
+      margin: 0;
+      padding: 0 0 0 max(var(--gutter), (100vw - var(--page)) / 2);
+      border: 0;
+    }
+
+    .problem {
+      grid-template-columns: 4fr 8fr;
+    }
+    .approach {
+      grid-template-columns: 5fr 7fr;
+      gap: var(--space-5);
+      align-items: start;
+    }
+    .approach .point {
+      font-size: var(--step-1);
+      line-height: 1.35;
+    }
+    /* Figures that read along a line take the full width. */
+    :is(.over, .offset) .approach {
+      grid-template-columns: 1fr;
+    }
+    :is(.over, .offset) .approach .words {
+      grid-template-columns: 4fr 8fr;
+    }
+    .offset .approach .figure {
+      order: -1;
+    }
+    .tall .approach .figure {
+      order: -1;
+    }
+    .tall .approach {
+      grid-template-columns: 7fr 5fr;
+    }
+
+    .outcome .wrap {
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--space-5) var(--space-3);
+    }
+    .outcome .words {
+      grid-column: 1 / 7;
+    }
+    .lead-figure {
+      grid-column: 7 / -1;
+      justify-self: end;
+    }
+    .chart {
+      grid-column: 1 / 10;
+    }
+    .others {
+      grid-column: 10 / -1;
+      align-content: space-between;
+    }
+    .others .value {
+      font-size: var(--step-3);
+    }
+    :is(.tall, .offset) .chart {
+      grid-area: 2 / 4 / auto / -1;
+    }
+    :is(.tall, .offset) .others {
+      grid-area: 2 / 1 / auto / 4;
+    }
+
+    .next a {
+      grid-template-columns: 8fr 4fr;
+      align-items: center;
+    }
+  }
+</style>

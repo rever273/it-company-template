@@ -1,0 +1,85 @@
+---
+import Specimen from './Specimen.astro';
+
+const stages = ['Design', 'Build', 'Release', 'Run'];
+const threats = [
+  { name: 'Stolen password', met: [1, 0, 1, 1] },
+  { name: 'Tampered package', met: [0, 1, 1, 0] },
+  { name: 'Leaked key', met: [1, 1, 0, 1] },
+  { name: 'Lost tablet', met: [1, 0, 0, 1] },
+  { name: 'Ransomware', met: [1, 0, 1, 1] },
+  { name: 'Faulty release', met: [0, 1, 1, 1] },
+];
+---
+
+<Specimen title="Likely threats, and the stages where a control meets them">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Threat</span></th>
+        {stages.map((stage) => <th scope="col">{stage}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        threats.map((threat, r) => (
+          <tr>
+            <th scope="row">{threat.name}</th>
+            {threat.met.map((met, c) => (
+              <td class:list={{ met }} style={`--i:${r + c * 2}`}>
+                <i aria-hidden="true" />
+                <span class="visually-hidden">{met ? 'Control in place' : 'None'}</span>
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</Specimen>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    font-weight: 500;
+    text-align: left;
+  }
+  thead th {
+    padding-bottom: 0.6rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  tbody th {
+    padding-right: 0.75rem;
+  }
+  tbody tr {
+    border-top: 1px solid var(--line);
+  }
+  tbody :is(th, td) {
+    height: 3rem;
+  }
+  td {
+    position: relative;
+    text-align: center;
+  }
+  td i {
+    display: inline-block;
+    vertical-align: middle;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+  .met i {
+    width: 5px;
+    height: 1.5rem;
+    border-radius: 1px;
+    background: var(--data-1);
+  }
+  [data-state] .met i {
+    animation: specimen-grow 460ms var(--ease-out) calc(var(--i) * 80ms) both var(--play, running);
+  }
+</style>

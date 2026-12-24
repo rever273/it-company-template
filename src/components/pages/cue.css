@@ -1,0 +1,4 @@
+/* Entrances use `var(--play, running)`, so they hold until their turn. */
+[data-state='ready'] {
+  --play: paused;
+}

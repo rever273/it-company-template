@@ -1,0 +1,69 @@
+---
+import './later.css';
+import { companyStats, steps } from '@/data/site';
+import BitColumns from '@/components/charts/BitColumns.astro';
+import PhaseTimeline from '@/components/charts/PhaseTimeline.astro';
+import PipelineDiagram from '@/components/charts/PipelineDiagram.astro';
+import UptimeRing from '@/components/charts/UptimeRing.astro';
+---
+
+<section class="section later" style="--tall:146rem;--short:167rem" data-scene="terrain" aria-labelledby="delivery-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="delivery-title" data-reveal>From the first site visit to the night shift</h2>
+      <p class="lede">
+        One team from start to finish. You see working software every fortnight, and these are the
+        same screens we watch ourselves.
+      </p>
+    </div>
+
+    <div class="board panel">
+      <div class="cell plan"><PhaseTimeline items={steps} /></div>
+      <div class="cell path"><PipelineDiagram /></div>
+      <div class="cell pace">
+        <BitColumns label="Releases to production each month" values={companyStats.releasesPerMonth} unit="releases" />
+      </div>
+      <div class="cell ring"><UptimeRing value={companyStats.uptime} label="Uptime, last 365 days" /></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .head {
+    display: grid;
+    gap: 1.5rem;
+    margin-bottom: clamp(2.5rem, 1rem + 4vw, 5rem);
+  }
+  h2 {
+    max-width: 15ch;
+  }
+  .board {
+    display: grid;
+    overflow: clip;
+  }
+  .cell {
+    min-width: 0;
+    padding: clamp(1.25rem, 0.6rem + 2vw, 2.5rem);
+  }
+  .cell + .cell {
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 60rem) {
+    .head {
+      grid-template-columns: 7fr 5fr;
+      align-items: end;
+    }
+  }
+  @media (min-width: 75rem) {
+    .board {
+      grid-template-columns: 6fr 7fr;
+    }
+    .plan,
+    .path {
+      grid-column: 1 / -1;
+    }
+    .cell.ring {
+      border-left: 1px solid var(--line);
+    }
+  }
+</style>

@@ -1,0 +1,260 @@
+---
+import './charts.css';
+import { niceTicks } from './scale';
+
+interface Props {
+  label: string;
+  unit: string;
+  points: number[];
+  /** Index of the first month after launch. */
+  launchIndex: number;
+}
+
+const { label, unit, points, launchIndex } = Astro.props;
+const last = points.length - 1;
+const ticks = niceTicks(Math.max(...points));
+const top = ticks[ticks.length - 1]!;
+const round = (n: number) => Math.round(n * 100) / 100;
+const x = (i: number) => round((i / last) * 100);
+const y = (v: number) => round(100 - (v / top) * 100);
+
+const before = points.slice(0, launchIndex);
+const average = before.reduce((sum, v) => sum + v, 0) / before.length;
+const averageText = average.toLocaleString('en-AU', { maximumFractionDigits: top < 20 ? 1 : 0 });
+const split = x(launchIndex - 0.5);
+const middle = y((points[launchIndex - 1]! + points[launchIndex]!) / 2);
+
+const path = (from: number, to: number) =>
+  points.slice(from, to).map((v, i) => `${x(from + i)} ${y(v)}`);
+const beforeLine = `M${[...path(0, launchIndex), `${split} ${middle}`].join('L')}`;
+const afterLine = `M${[`${split} ${middle}`, ...path(launchIndex, last + 1)].join('L')}`;
+const saved = [
+  `${split}% ${y(average)}%`,
+  `100% ${y(average)}%`,
+  ...[...path(launchIndex, last + 1)].reverse().map((p) => p.replace(' ', '% ') + '%'),
+  `${split}% ${middle}%`,
+].join(',');
+
+const name = (i: number) =>
+  i < launchIndex
+    ? `${launchIndex - i} ${launchIndex - i === 1 ? 'month' : 'months'} before launch`
+    : i === launchIndex
+      ? 'launch month'
+      : `${i - launchIndex} ${i - launchIndex === 1 ? 'month' : 'months'} after launch`;
+const withUnit = (v: number) => `${v.toLocaleString('en-AU')} ${unit}`;
+const scrub = points.map((v, i) => ({ x: x(i), y: y(v), value: withUnit(v), name: name(i) }));
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    {label}
+    <span class="sub">
+      By month, in {unit === 'min' ? 'minutes' : unit}. Dashed line: {averageText} {unit} average before launch.
+    </span>
+  </figcaption>
+  <div class="frame">
+    <div class="axis" aria-hidden="true">
+      {ticks.map((t) => <span class="tag" style={`top:${y(t)}%`}>{t}</span>)}
+    </div>
+    <div class="plot" data-scrub={JSON.stringify(scrub)} style="--x:0;--y:0">
+      <div aria-hidden="true">
+        {ticks.map((t) => <i class="grid" style={`top:${y(t)}%`} />)}
+        <i class="average" style={`top:${y(average)}%`} />
+        <i class="saved" style={`clip-path:polygon(${saved})`} />
+        <i class="launch" style={`left:${split}%`} />
+        <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path class="before" d={beforeLine} />
+          <path class="after" d={afterLine} />
+        </svg>
+        <i class="dot first" style={`left:0;top:${y(points[0]!)}%`} />
+        <i class="dot end" style={`left:100%;top:${y(points[last]!)}%`} />
+        <span class="tag launch-tag" style={`left:${split}%`}>Launch</span>
+        <b class="start" style={`top:${y(points[0]!)}%`}>{withUnit(points[0]!)}</b>
+        <span class="last" style={`top:${y(points[last]!)}%`}>
+          <b>{points[last]!.toLocaleString('en-AU')}</b>
+          <span class="tag">{unit}</span>
+        </span>
+        <i class="hair" />
+        <i class="hair dot probe" />
+      </div>
+      <div class="readout" aria-hidden="true"><strong></strong><span></span></div>
+      <input
+        type="range"
+        min="0"
+        max={last}
+        value={last}
+        aria-label={`${label}, choose a month`}
+        aria-valuetext={`${name(last)}: ${withUnit(points[last]!)}`}
+        hidden
+      />
+    </div>
+    <div class="months" aria-hidden="true">
+      <span class="tag">{launchIndex} months before</span>
+      <span class="tag">{last - launchIndex} months after</span>
+    </div>
+  </div>
+  <div class="visually-hidden">
+    <table>
+      <caption>{label} by month</caption>
+      <thead><tr><th scope="col">Month</th><th scope="col">{unit}</th></tr></thead>
+      <tbody>
+        {points.map((v, i) => <tr><th scope="row">{name(i)}</th><td>{v}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .frame {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    padding: 1.5rem 4.25rem 0 0;
+  }
+  .axis,
+  .plot {
+    position: relative;
+    height: clamp(13rem, 42cqw, 24rem);
+  }
+  .axis .tag {
+    position: absolute;
+    left: 0;
+    translate: 0 -50%;
+  }
+  .plot i {
+    position: absolute;
+  }
+  .grid {
+    inset-inline: 0;
+    height: 1px;
+    background: var(--line);
+  }
+  .average {
+    inset-inline: 0;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 10px);
+  }
+  /* Time saved since launch, drawn as rows of upright bits. */
+  .saved {
+    inset: 0;
+    background: repeating-linear-gradient(90deg, var(--data-1) 0 2px, transparent 2px 8px);
+    mask: repeating-linear-gradient(0deg, #000 0 8px, transparent 8px 13px);
+    opacity: 0.42;
+  }
+  .launch {
+    top: -1.1rem;
+    bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lines path {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .before {
+    stroke: var(--muted);
+  }
+  .after {
+    stroke: var(--data-1);
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: var(--muted);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .end {
+    background: var(--data-1);
+  }
+  .launch-tag {
+    position: absolute;
+    top: -1.35rem;
+    margin-left: 0.5rem;
+    color: var(--text);
+  }
+  .start {
+    position: absolute;
+    left: 0;
+    margin-top: 0.85rem;
+    font-size: 1rem;
+    font-weight: 620;
+    font-stretch: 82%;
+    line-height: 1;
+  }
+  .last {
+    position: absolute;
+    left: calc(100% + 0.9rem);
+    translate: 0 -50%;
+    display: grid;
+    line-height: 1;
+  }
+  .last b {
+    font-size: var(--step-2);
+    font-weight: 640;
+    font-stretch: 80%;
+    letter-spacing: -0.02em;
+  }
+  .plot .hair {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--x) * 1%);
+    width: 1px;
+    background: var(--text);
+  }
+  .plot .probe {
+    top: calc(var(--y) * 1%);
+    bottom: auto;
+    width: 10px;
+    background: var(--text);
+  }
+  .months {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+    padding-top: 0.6rem;
+  }
+
+  [data-play] .lines {
+    animation: line-draw 1.5s var(--ease-in-out) both;
+  }
+  [data-play] .saved {
+    animation: fall 0.9s 1.1s var(--ease-out) both;
+  }
+  [data-play] .end {
+    animation: pop 0.45s 1.4s var(--ease-out) both;
+  }
+  @keyframes line-draw {
+    from {
+      clip-path: inset(-5% 100% -5% -2%);
+    }
+    to {
+      clip-path: inset(-5% -2% -5% -2%);
+    }
+  }
+  @keyframes fall {
+    from {
+      opacity: 0;
+      transform: translateY(-13px);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+  }
+</style>

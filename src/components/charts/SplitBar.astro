@@ -1,0 +1,121 @@
+---
+import './charts.css';
+
+interface Props {
+  label: string;
+  items: readonly { label: string; value: number }[];
+}
+
+const { label, items } = Astro.props;
+const total = items.reduce((sum, item) => sum + item.value, 0);
+const parts = items.map((item, i) => ({
+  label: item.label,
+  share: Math.round((item.value / total) * 100),
+  style: `--v:${Math.round((item.value / total) * 100)};--i:${i};--ink:${
+    ['var(--data-1)', 'var(--data-2)', 'var(--data-3)'][i] ?? 'var(--line-strong)'
+  }`,
+  form: `form-${Math.min(i, 2)}`,
+}));
+const columns = parts.map(({ share }) => `calc(${share} * var(--pitch))`).join(' ');
+---
+
+<figure class="fig" data-draw>
+  <figcaption>
+    {label}
+    <span class="sub">Each mark is one per cent</span>
+  </figcaption>
+  <div class="split" style={`--columns:${columns}`}>
+    <div class="bar" aria-hidden="true">
+      {parts.map(({ style, form }) => <i class:list={['ticks', form]} style={style} />)}
+    </div>
+    <ul role="list">
+      {
+        parts.map(({ label, share, style, form }) => (
+          <li>
+            <b>{share}%</b>{' '}
+            <span class="name">
+              <i class:list={['key', form]} style={style} aria-hidden="true" />
+              {label}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</figure>
+
+<script>
+  import './charts';
+</script>
+
+<style>
+  .split {
+    --pitch: round(down, 1cqw, 0.5px);
+    --gap: 420ms;
+    --time: 600ms;
+  }
+  .bar {
+    display: flex;
+    height: 4rem;
+  }
+  /* Each part has its own mark, so colour is never the only key. */
+  .form-1 {
+    mask: linear-gradient(#000 45%, transparent 45% 55%, #000 55%);
+  }
+  .form-2 {
+    mask: linear-gradient(#000 24%, transparent 24% 38%, #000 38% 62%, transparent 62% 76%, #000 76%);
+  }
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  b {
+    min-width: 3.2rem;
+    font-size: 1.5rem;
+    font-weight: 640;
+    font-stretch: 80%;
+    line-height: 1.1;
+  }
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-stretch: 92%;
+  }
+  .key {
+    width: 4px;
+    height: 1.15rem;
+    background: var(--ink);
+  }
+  /* Phones have the pixel density for a finer step. */
+  @container (max-width: 26rem) {
+    .split {
+      --pitch: round(down, 1cqw, 0.25px);
+    }
+  }
+  @container (min-width: 38rem) {
+    .bar {
+      height: 6rem;
+    }
+    ul {
+      grid-template-columns: var(--columns);
+      gap: 0;
+    }
+    li {
+      display: block;
+    }
+    b {
+      display: block;
+      font-size: var(--step-2);
+    }
+    .key {
+      display: none;
+    }
+  }
+</style>
