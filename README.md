@@ -4,7 +4,7 @@ A corporate website built with Astro 7. A live WebGL backdrop changes shape as y
 
 **[Live demo](https://it-company-template-pink.vercel.app/)**
 
-![The home page: a ring of dashes and rings breaks up and becomes streams of data](docs/images/preview.webp)
+[![Scrolling through the home page: the backdrop changes shape, diagrams move and case studies stack up](docs/images/preview.webp)](https://it-company-template-pink.vercel.app/)
 
 Nullarc is a fictional Australian company. Its people, clients and figures are invented.
 
