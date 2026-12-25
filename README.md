@@ -2,6 +2,8 @@
 
 A corporate website built with Astro 7. A live WebGL backdrop changes shape as you scroll, charts draw themselves from data, and every page scores 100 in Lighthouse.
 
+**[Live demo](https://it-company-template-pink.vercel.app/)**
+
 ![The home page: a ring of dashes and rings breaks up and becomes streams of data](docs/images/preview.webp)
 
 Nullarc is a fictional Australian company. Its people, clients and figures are invented.
@@ -30,9 +32,9 @@ Nullarc is a fictional Australian company. Its people, clients and figures are i
 | Desktop | 100 | 100 | 100 | 100 |
 | Mobile | 100 | 100 | 100 | 100 |
 
-Measured with Lighthouse 13.9 on a local build, on all ten pages. Mobile performance is the median of three runs, and single runs on a busy machine came out a few points lower.
+Measured with Lighthouse 13.9 on the [live site](https://it-company-template-pink.vercel.app/) on 25 December 2026, on all ten pages. Performance is the median of three runs on mobile. A busy machine lowers the mobile score, so close heavy programs before you compare.
 
-Run it yourself with `npm run build` and then `npm run audit -- / /services/ /work/`. The script needs Chrome. Scores depend on the machine, so use `--runs 3` for a median.
+Run it yourself with `npm run build` and then `npm run audit -- / /services/ /work/`. The script needs Chrome. Add `--runs 3` for a median, or `--url https://example.com` to test a deployed site.
 
 The site also passes the applicable Agentic Browsing checks. It serves [`/llms.txt`](https://llmstxt.org/), and the contact form describes itself to browser agents through WebMCP attributes. Crawlers look for `llms.txt` at the root of a domain, so host the site there rather than under a subpath.
 
@@ -81,6 +83,7 @@ src/
 
 ## Credits
 
+- Designed and built by [rever273](https://github.com/rever273).
 - Photos come from Pexels. Photographers are listed in [docs/photo-credits.md](docs/photo-credits.md).
 - The typeface is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font License.
 - The coastline comes from [Natural Earth](https://www.naturalearthdata.com/) through [world-atlas](https://github.com/topojson/world-atlas).
