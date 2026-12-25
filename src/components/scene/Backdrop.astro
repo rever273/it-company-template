@@ -113,10 +113,13 @@ for (let line = 0; line < lines; line++) {
 </style>
 
 <script>
-  // The backdrop waits until the page has loaded and gone quiet.
+  // The backdrop waits until the page has loaded and gone quiet. It also lets the
+  // headline finish, because compiling shaders can hold up frames on the GPU.
   const run = async () => {
     const root = document.querySelector<HTMLElement>('.backdrop');
     if (!root) return;
+    const entrance = document.querySelector('h1')?.getAnimations({ subtree: true }) ?? [];
+    await Promise.allSettled(entrance.map((animation) => animation.finished));
     const { start } = await import('./page');
     start(root);
   };

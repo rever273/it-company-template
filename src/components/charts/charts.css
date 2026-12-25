@@ -101,6 +101,9 @@ html[data-motion='off'] :is([data-play], [data-loop]) :is(*, *::before, *::after
   from {
     clip-path: inset(0 100% 0 0);
   }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 @property --sweep {
@@ -131,7 +134,8 @@ html[data-motion='off'] :is([data-play], [data-loop]) :is(*, *::before, *::after
 .fig .flow {
   fill: none;
   stroke: var(--ink);
-  stroke-dashoffset: calc(var(--o, 0) + var(--shift, 0));
+  /* A length, because browsers do not interpolate a bare number from calc(). */
+  stroke-dashoffset: calc((var(--o, 0) + var(--shift, 0)) * 1px);
 }
 .fig .ones {
   stroke-width: 15;
@@ -155,6 +159,6 @@ html[data-motion='off'] :is([data-play], [data-loop]) :is(*, *::before, *::after
 }
 @keyframes flow {
   to {
-    stroke-dashoffset: calc(var(--o, 0) + var(--shift, 0) - 180);
+    stroke-dashoffset: calc((var(--o, 0) + var(--shift, 0) - 180) * 1px);
   }
 }

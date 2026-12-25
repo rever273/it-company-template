@@ -98,7 +98,10 @@ const letters = [...site.name].map((letter, i, all) => ({
         {site.legalName} is a fictional company. This site is a website template, and its people, clients and
         figures are invented.
       </p>
-      <a href={url('/privacy/')}>Privacy</a>
+      <div class="links">
+        <a href={url('/privacy/')}>Privacy</a>
+        <a href={site.developer.href} rel="author">Site by {site.developer.name}</a>
+      </div>
     </div>
 
     <p class="sign" aria-hidden="true">
@@ -316,6 +319,11 @@ const letters = [...site.name].map((letter, i, all) => ({
   }
   .legal p {
     max-width: 78ch;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
   }
   .legal a {
     display: inline-flex;

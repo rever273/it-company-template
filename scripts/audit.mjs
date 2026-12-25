@@ -1,5 +1,5 @@
-// Lighthouse scores for the built site.
-// node scripts/audit.mjs [--dir dist] [--port 4410] [--form mobile,desktop] [--runs 1] [--out report-dir] [/path/ ...]
+// Lighthouse scores for the built site, or for a live one with --url.
+// node scripts/audit.mjs [--url https://example.com | --dir dist --port 4410] [--form mobile,desktop] [--runs 1] [--out report-dir] [/path/ ...]
 // With several runs, the one with the median performance score is reported.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
@@ -11,6 +11,7 @@ import { serve } from './serve.mjs';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    url: { type: 'string' },
     dir: { type: 'string', default: 'dist' },
     port: { type: 'string', default: '4410' },
     form: { type: 'string', default: 'mobile,desktop' },
@@ -27,7 +28,8 @@ const executablePath =
     '/usr/bin/google-chrome',
   ].find(existsSync);
 
-const server = await serve({ dir: values.dir, port: Number(values.port) });
+const server = values.url ? null : await serve({ dir: values.dir, port: Number(values.port) });
+const origin = values.url?.replace(/\/$/, '') ?? `http://localhost:${values.port}`;
 const browser = await puppeteer.launch({ executablePath, headless: true });
 let failed = false;
 
@@ -39,7 +41,7 @@ try {
         const page = await browser.newPage();
         results.push(
           await lighthouse(
-            `http://localhost:${values.port}${path}`,
+            `${origin}${path}`,
             { logLevel: 'error', output: 'json' },
             form === 'desktop' ? desktopConfig : undefined,
             page,
@@ -88,6 +90,6 @@ try {
   // Closing Chrome can stall on Windows, so do not wait for it forever.
   await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]);
   browser.process()?.kill();
-  server.close();
+  server?.close();
 }
 process.exit(failed ? 1 : 0);

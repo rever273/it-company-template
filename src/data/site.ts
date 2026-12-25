@@ -30,6 +30,7 @@ export const site = {
   hours: 'Monday to Friday, 8:30 am to 5:30 pm Sydney time',
   mapEmbed: 'https://www.google.com/maps?q=Australia&ll=-26.5,134.5&z=4&output=embed',
   mapLink: 'https://www.google.com/maps/place/Australia/',
+  developer: { name: 'rever273', href: 'https://github.com/rever273' },
 } as const;
 
 export const nav = [

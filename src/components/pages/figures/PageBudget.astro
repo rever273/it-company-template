@@ -96,6 +96,9 @@ const limit = rows.reduce((sum, row) => sum + row.limit, 0);
     from {
       clip-path: inset(0 100% 0 0);
     }
+    to {
+      clip-path: inset(0);
+    }
   }
   [data-state] .used {
     animation: page-budget-fill 900ms steps(12) calc(var(--r) * 140ms) both var(--play, running);
